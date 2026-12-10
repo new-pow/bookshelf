@@ -71,3 +71,10 @@
 ## 참고 자료
 - [ML옵스 한눈에](https://claude.ai/artifact/4WiGFc1FK5SYsJH4Ag5K4z)
 - [피처 스토어 한눈에](https://claude.ai/artifact/1Vz78k6j4YnPJTMB9MDzFY)
+
+---
+# 2장. ML옵스란 무엇인가
+## 요약
+
+## 느낀 점
+
