@@ -410,3 +410,6 @@ print(study.best_params)
 - 도구 : Langfuse, LangSmith, Arize Phoenix, promptfoo
 - 앞서 본 "루프 엔지니어링" 질문의 개선 루프가 바로 LLM옵스의 중심
 - 한 줄 정리 : 뼈대는 ML옵스 그대로, **고치는 대상이 가중치에서 프롬프트·컨텍스트로**, 걱정거리에 비용·환각·제공자 버전이 더해진 것
+
+## 참고 자료
+- [2장 ML옵스란 무엇인가](https://claude.ai/artifact/8VkkJnm8EURyg2yHxrSRkx)
