@@ -6,15 +6,15 @@ If you're interested in more in-depth discussions, check out [my blog][1].
 Feel free to explore the most recent writeups below this README.
 
 
-_126 TILs and counting..._
+_127 TILs and counting..._
 
 ---
 
 ## 3 most recent TILs
 
+- [📕 ML옵스와 머신러닝 엔지니어링](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/ML%EC%98%B5%EC%8A%A4%EC%99%80-%EB%A8%B8%EC%8B%A0%EB%9F%AC%EB%8B%9D-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md) - 2026-12-10
+- [bookshelf](CLAUDE.md) - 2026-12-10
 - [🔐 JWT 보안 — 헤더와 클레임](10-%F0%9F%A7%A0-cs/Security/jwt-header-and-claims.md) - 2026-11-26
-- [📕 요즘 개발자를 위한 시스템 설계 수업](20-%F0%9F%8F%97%EF%B8%8F-architecture/SystemDesign/%EC%9A%94%EC%A6%98-%EA%B0%9C%EB%B0%9C%EC%9E%90%EB%A5%BC-%EC%9C%84%ED%95%9C-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%84%A4%EA%B3%84-%EC%88%98%EC%97%85.md) - 2026-11-22
-- [bookshelf](CLAUDE.md) - 2026-11-22
 
 
 ## Categories
@@ -285,6 +285,12 @@ _126 TILs and counting..._
 - [쿠버네티스가 하는 일](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kubernetes/kubernetes-start/Week1.md)
 
 </details>
+
+</details>
+<details>
+<summary><strong>MLOps</strong></summary>
+
+- [📕 ML옵스와 머신러닝 엔지니어링](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/ML%EC%98%B5%EC%8A%A4%EC%99%80-%EB%A8%B8%EC%8B%A0%EB%9F%AC%EB%8B%9D-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md)
 
 </details>
 <details>
