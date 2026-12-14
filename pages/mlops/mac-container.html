@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>맥 컨테이너 실습 환경</title>
+<meta name="description" content="맥에서 Docker와 쿠버네티스 실습을 할 때 왜 colima 같은 리눅스 VM이 필요한지, 층 구조와 자주 만나는 오류를 정리한 스터디 공유 페이지.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eceae6);--panel:light-dark(#fff,#221f1c);--line:light-dark(#cfcac2,#3a3531);--mute:light-dark(#5d5850,#a9a39a);--brick:light-dark(#c8371e,#ff6a4d);--off:light-dark(#d6d2cb,#2c2926)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Schibsted Grotesk","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--brick)}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 16px}
+p{max-width:68ch;margin:0 0 12px}
+.lede{font-size:18px;color:var(--mute)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.verdict{border-top:3px solid var(--ink);padding-top:14px;margin-top:20px}
+.verdict b{color:var(--brick)}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.state{font-weight:600}
+.stack-d{background:var(--panel);border:1px solid var(--line);padding:16px}
+.layer{border:2px solid var(--ink);padding:12px 14px;margin-top:10px;transition:background .25s,opacity .25s;cursor:pointer;background:var(--panel)}
+.layer:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.layer .t{font-weight:700;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.layer .s{font-size:14px;color:var(--mute)}
+.layer.sel{box-shadow:inset 6px 0 0 var(--brick)}
+.inner{margin-left:clamp(10px,3vw,26px)}
+.mac{background:transparent}
+.sock{display:flex;align-items:center;gap:10px;margin:10px 0 0 clamp(10px,3vw,26px);font-size:14px;font-weight:600}
+.sock i{flex:0 0 46px;height:0;border-top:3px solid var(--ink)}
+body.down .sock i{border-top-style:dashed;border-color:var(--brick)}
+body.down .sock span{color:var(--brick)}
+body.down .vmzone .layer{opacity:.38;background:var(--off)}
+.term{background:#111;color:#e9e6e1;font:13.5px/1.55 ui-monospace,Menlo,monospace;padding:14px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.term .err{color:#ff7b63}.term .ok{color:#8fd19e}
+.note{background:var(--panel);border-left:4px solid var(--brick);padding:12px 14px;margin-top:14px;font-size:15px}
+.note b{display:block;margin-bottom:2px}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding-block:10px;border-bottom:1px solid var(--line);font-size:15px}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:600}
+.scroll a:hover{color:var(--brick)}
+.alt{background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--line)}
+thead th{border-bottom:2px solid var(--ink);font-size:14px}
+td:first-child{font-weight:600}
+code{font:14px ui-monospace,Menlo,monospace;background:light-dark(#efece7,#2c2926);padding:1px 5px;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{border:2px solid var(--ink);padding:16px;background:var(--panel)}
+.card h3{margin:0 0 4px;font-size:19px}
+.card .k{font-size:14px;color:var(--mute);margin-bottom:8px}
+.card ul{margin:8px 0 0;padding-left:18px}
+.cmdbox{position:relative}
+.cmdbox button{position:absolute;top:10px;right:10px;min-height:36px;padding:0 12px;background:#e9e6e1;color:#111;border-color:#e9e6e1;font-size:14px}
+.cmdbox pre{margin:0;background:#111;color:#e9e6e1;padding:16px;padding-right:90px;font:14px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto}
+.cmdbox pre .c{color:#9a958c}
+ol.q{padding-left:22px;margin:0}
+ol.q li{margin-bottom:12px;max-width:72ch}
+footer{font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.layer{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body class="down">
+
+<section class="band">
+<div class="wrap hero">
+  <div>
+    <h1>맥에서 컨테이너를 돌리려면 리눅스 VM이 하나 필요하다</h1>
+    <p class="lede">컨테이너는 리눅스 커널 기능으로 만든 격리된 프로세스입니다. macOS 커널에는 그 기능이 없어서, colima나 Docker Desktop이 리눅스 VM을 띄우고 그 안에서 Docker 엔진을 돌립니다.</p>
+    <div class="verdict">
+      <p>첫 <code>docker build</code>에서 <code>docker.sock ... no such file or directory</code>가 나면 코드 문제가 아닙니다. <b>VM이 꺼져 있는 것</b>이니 <code>colima start</code>부터 하세요.</p>
+      <p style="font-size:15px;color:var(--mute)">『ML옵스와 머신러닝 엔지니어링』 3장 실습(쿠버네티스 위에서 애플리케이션 구축하기)을 맥에서 하다가 정리한 내용입니다.</p>
+    </div>
+  </div>
+
+  <div>
+    <div class="ctrl">
+      <button id="tog" type="button">colima start</button>
+      <span class="state" id="st">VM 꺼짐</span>
+    </div>
+    <div class="stack-d" aria-label="맥에서 컨테이너가 도는 층 구조">
+      <div class="layer mac" tabindex="0" data-k="cli">
+        <div class="t"><span>맥 (macOS)</span><span class="s">커널: XNU</span></div>
+        <div class="s">docker CLI · kubectl · kind 명령</div>
+      </div>
+      <div class="sock"><i></i><span id="sk">docker.sock 없음, 연결 실패</span></div>
+      <div class="vmzone inner">
+        <div class="layer" tabindex="0" data-k="vm">
+          <div class="t"><span>리눅스 VM</span><span class="s">colima · aarch64 · 4 CPU / 6GiB</span></div>
+          <div class="layer inner" tabindex="0" data-k="eng">
+            <div class="t"><span>Docker 엔진</span><span class="s">dockerd → containerd → runc</span></div>
+            <div class="layer inner" tabindex="0" data-k="ctr">
+              <div class="t"><span>컨테이너: hello-joker</span><span class="s">uvicorn :8083</span></div>
+            </div>
+            <div class="layer inner" tabindex="0" data-k="kind">
+              <div class="t"><span>컨테이너: kind 노드</span><span class="s">로컬 쿠버네티스</span></div>
+              <div class="layer inner" tabindex="0" data-k="pod">
+                <div class="t"><span>파드 × 2</span><span class="s">containerd가 실행</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="note" id="info"><b>맥 (macOS)</b>docker 명령은 빌드나 실행을 직접 하지 않습니다. 소켓으로 VM 안의 엔진에 요청만 보냅니다.</div>
+      <div class="term" id="term"></div>
+    </div>
+    <p style="font-size:14px;color:var(--mute);margin-top:8px">버튼으로 VM을 켜고 끄거나, 각 층을 눌러 설명을 보세요. 터미널 출력은 실습에서 실제로 본 내용입니다.</p>
+  </div>
+</div>
+</section>
+
+<nav class="band" style="padding-block:0">
+  <div class="wrap scroll">
+    <a href="#kernel">커널 기능</a><a href="#why">맥에 없는 이유</a><a href="#layers">두 층</a><a href="#tools">도구 비교</a><a href="#trouble">자주 만나는 일</a><a href="#cmds">명령</a><a href="#qs">토론거리</a>
+  </div>
+</nav>
+
+<section class="band" id="kernel">
+<div class="wrap">
+  <h2>컨테이너는 VM이 아니라 커널을 나눠 쓰는 프로세스</h2>
+  <p>VM은 운영체제를 통째로 하나 더 띄우지만, 컨테이너는 호스트의 리눅스 커널 하나를 여러 프로세스가 같이 쓰면서 커널 기능으로 서로를 가려 놓은 것입니다. macOS 커널(XNU)에는 아래 기능이 없습니다. 리눅스 서버라면 VM 없이 바로 Docker를 돌릴 수 있습니다.</p>
+  <table class="stack">
+    <thead><tr><th>리눅스 커널 기능</th><th>하는 일</th><th>실습에서 만나는 곳</th></tr></thead>
+    <tbody>
+      <tr><td>namespace</td><td>프로세스, 네트워크, 파일시스템을 따로 보이게 합니다</td><td>컨테이너 안에서 <code>ps</code>를 하면 내 프로세스만 보이고, 앱이 PID 1</td></tr>
+      <tr><td>cgroup</td><td>CPU와 메모리 사용량을 제한하고 잽니다</td><td>쿠버네티스 requests/limits, OOMKilled</td></tr>
+      <tr><td>overlay 파일시스템</td><td>이미지 레이어를 겹쳐 하나의 파일시스템처럼 보이게 합니다</td><td><code>docker history</code>로 보는 레이어</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>백엔드로 치면</b>맥에서 개발하고 리눅스 서버에 배포할 때 JVM이 OS 차이를 가려 주던 역할을 VM이 통째로 맡습니다. 다만 JVM은 바이트코드를 번역하고, 이 VM은 진짜 리눅스 커널을 돌립니다.</div>
+</div>
+</section>
+
+<section class="band alt" id="why">
+<div class="wrap">
+  <h2>macOS에 없는 이유는 계통, 그리고 실행 파일 형식</h2>
+  <div class="two">
+    <div class="card">
+      <h3>1. 계통이 다르다</h3>
+      <div class="k">namespace와 cgroup은 리눅스 전용 API</div>
+      <table>
+        <thead><tr><th></th><th>리눅스</th><th>macOS</th></tr></thead>
+        <tbody>
+          <tr><td>커널</td><td>Linux</td><td>XNU (Mach + BSD)</td></tr>
+          <tr><td>뿌리</td><td>유닉스를 새로 구현</td><td>NeXTSTEP, BSD 계열</td></tr>
+          <tr><td>격리</td><td>namespace, cgroup</td><td>App Sandbox</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:12px">리눅스 커뮤니티가 2000년대에 넣은 기능입니다(cgroup은 Google이 기여). FreeBSD는 jail, Solaris는 zone처럼 OS마다 격리 방식이 다르고, macOS의 샌드박스는 데스크톱 앱용입니다. Apple은 대신 VM을 띄우는 Virtualization.framework를 제공합니다.</p>
+    </div>
+    <div class="card">
+      <h3>2. 이미지 안의 프로그램이 리눅스용이다</h3>
+      <div class="k">더 근본적인 이유</div>
+      <ul>
+        <li>컨테이너는 호스트 커널을 그대로 같이 씁니다.</li>
+        <li>이미지 안의 <code>python3</code>는 리눅스 실행 파일(ELF)이고 리눅스 시스템 콜을 부릅니다.</li>
+        <li>macOS는 실행 파일 형식(Mach-O)도 시스템 콜도 달라서 직접 실행하지 못합니다.</li>
+        <li>Windows도 같아서, 리눅스 컨테이너는 WSL2라는 리눅스 VM에서 돕니다.</li>
+      </ul>
+      <p style="margin-top:10px">그래서 macOS에 비슷한 격리 기능이 생겨도 리눅스 이미지는 돌지 않습니다.</p>
+    </div>
+  </div>
+  <div class="note"><b>백엔드로 치면</b>JVM 없이 .class를 실행하려는 것과 같습니다. 컨테이너에는 JVM 같은 번역층이 없어서 커널 자체를 VM으로 가져와야 합니다.</div>
+
+  <h3 style="margin:30px 0 8px;font-size:22px">그럼 맥용 실행 파일로 돌리면 안 되나?</h3>
+  <table class="stack">
+    <thead><tr><th></th><th>맥에서 그냥 실행</th><th>컨테이너로 실행</th></tr></thead>
+    <tbody>
+      <tr><td>실행 파일</td><td>맥용(Mach-O) Python</td><td>리눅스용(ELF) Python</td></tr>
+      <tr><td>VM</td><td>필요 없음</td><td>필요</td></tr>
+      <tr><td>운영과 같은가</td><td>다름 (OS, 패키지 빌드, 경로)</td><td>이미지를 그대로 올림</td></tr>
+      <tr><td>격리·자원 제한</td><td>없음</td><td>namespace, cgroup</td></tr>
+      <tr><td>쓰임</td><td>코드 짜면서 빠르게 확인</td><td>배포 단위 확인, 쿠버네티스</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:14px">로컬 개발에서는 맥에서 그냥 실행해도 됩니다. 하지만 운영 서버와 쿠버네티스 노드는 리눅스라서, 맥용 이미지는 운영에 올릴 수 없습니다. 이번 실습에서도 맥 venv에서는 설치되던 <code>requirements.txt</code>가 <code>python:3.11</code> 이미지 안에서는 실패했습니다(numpy 2.5가 Python 3.12 이상을 요구). 맥에서 그냥 실행해서는 이런 차이를 미리 잡을 수 없습니다.</p>
+</div>
+</section>
+
+<section class="band" id="layers">
+<div class="wrap">
+  <h2>"엔진"은 두 층으로 나눠 봐야 덜 헷갈린다</h2>
+  <div class="two">
+    <div class="card">
+      <h3>① VM을 띄우는 층</h3>
+      <div class="k">맥과 윈도우에만 있는 개발 편의 층</div>
+      <p>colima, Docker Desktop, OrbStack, Rancher Desktop, Podman machine. 무엇으로 바꿔도 이미지나 운영 환경에는 영향이 없습니다.</p>
+    </div>
+    <div class="card">
+      <h3>② 컨테이너 엔진</h3>
+      <div class="k">리눅스면 운영 서버든 VM이든 똑같은 층</div>
+      <p><code>dockerd → containerd → runc</code> (또는 <code>podman → runc</code>).</p>
+      <ul><li>쿠버네티스는 dockerd를 쓰지 않고 containerd에 바로 붙습니다.</li><li>그래서 kind에서는 <code>kind load docker-image</code>로 dockerd의 이미지를 kind 노드의 containerd로 옮겨야 합니다.</li></ul>
+    </div>
+  </div>
+  <div class="note"><b>백엔드로 치면</b>①은 로컬에 띄우는 개발용 DB 컨테이너 같은 도구이고, ②가 실제 운영에서 도는 런타임입니다.</div>
+</div>
+</section>
+
+<section class="band alt" id="tools">
+<div class="wrap">
+  <h2>맥용 도구는 모두 안에 VM이 있다</h2>
+  <table class="stack">
+    <thead><tr><th>도구</th><th>특징</th><th>비고</th></tr></thead>
+    <tbody id="tbTools"></tbody>
+  </table>
+  <p style="margin-top:14px">VM을 아예 피하려면 원격 리눅스 서버를 엔진으로 쓰는 방법밖에 없습니다: <code>DOCKER_HOST=ssh://user@linux-server</code></p>
+</div>
+</section>
+
+<section class="band" id="trouble">
+<div class="wrap">
+  <h2>이 구조 때문에 자주 만나는 일</h2>
+  <table class="stack">
+    <thead><tr><th>현상</th><th>이유</th><th>대응</th></tr></thead>
+    <tbody id="tbTrouble"></tbody>
+  </table>
+  <p style="margin-top:14px">CPU 아키텍처(arm64와 amd64) 이야기는 <a href="https://github.com/new-pow/bookshelf/blob/main/50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/practice/arm64%EC%99%80-amd64.md">arm64와 amd64 노트</a>에 따로 정리했습니다.</p>
+</div>
+</section>
+
+<section class="band alt" id="cmds">
+<div class="wrap">
+  <h2>자주 쓰는 명령</h2>
+  <div class="cmdbox">
+    <button type="button" id="copy">복사</button>
+<pre id="cmdText">colima start         <span class="c"># VM과 엔진 켜기 (처음엔 VM 부팅으로 30~40초)</span>
+colima status        <span class="c"># 켜져 있는지 확인</span>
+colima list          <span class="c"># 프로필별 CPU·메모리·디스크·상태</span>
+colima stop          <span class="c"># 끄기 (VM 디스크와 이미지는 남는다)</span>
+docker version       <span class="c"># Client와 Server가 둘 다 나오면 정상</span>
+docker context ls    <span class="c"># CLI가 어느 엔진을 보는지 (* 표시)</span></pre>
+  </div>
+  <p style="margin-top:14px">colima와 Docker Desktop이 둘 다 깔려 있으면 <code>docker context ls</code>에서 <code>*</code>가 붙은 쪽이 쓰입니다. 엉뚱한 쪽을 보고 있으면 <code>docker context use colima</code>로 바꾸세요.</p>
+  <h3 style="margin:26px 0 8px">colima start 로그 읽기</h3>
+  <table class="stack">
+    <thead><tr><th>로그</th><th>의미</th></tr></thead>
+    <tbody>
+      <tr><td><code>starting ... context=vm</code></td><td>리눅스 VM 부팅. 시간의 대부분이 여기서 듭니다 (실습에서는 39초)</td></tr>
+      <tr><td><code>provisioning ... context=docker</code></td><td>VM 안에 Docker 엔진 설정</td></tr>
+      <tr><td><code>starting ... context=docker</code></td><td>엔진(dockerd) 시작</td></tr>
+      <tr><td><code>done</code></td><td><code>docker.sock</code>이 생겨 맥의 CLI가 붙을 수 있습니다</td></tr>
+    </tbody>
+  </table>
+</div>
+</section>
+
+<section class="band" id="qs">
+<div class="wrap">
+  <h2>토론거리</h2>
+  <ol class="q">
+    <li>kind 노드도 컨테이너인데, 파드의 메모리 limit(cgroup)은 VM, kind 노드 컨테이너, 파드 중 어느 층에서 걸리나? 파드가 OOMKilled될 때 VM이나 노드 컨테이너는 왜 멀쩡한가?</li>
+    <li>쿠버네티스 1.24에서 dockershim이 빠지면서 dockerd를 쓰지 않게 됐는데, docker로 빌드한 이미지는 어떻게 containerd에서 그대로 돌아가나? (OCI 이미지 표준)</li>
+    <li>Apple <code>container</code>처럼 컨테이너마다 작은 VM을 띄우는 방식은, VM 하나를 공유하는 colima 방식과 격리·자원·속도에서 무엇이 다른가?</li>
+    <li>컨테이너가 호스트 커널을 공유한다면, 리눅스 커널 버전이 다른 서버(예: 5.x와 6.x)에서도 같은 이미지가 항상 똑같이 동작한다고 볼 수 있나?</li>
+    <li>운영 클러스터가 amd64라면 맥에서 <code>--platform linux/amd64</code>로 빌드한 이미지는 에뮬레이션으로 빌드되는데, 빌드가 느려지는 것 말고 런타임에서 주의할 점이 있나?</li>
+  </ol>
+</div>
+</section>
+
+<footer class="band alt"><div class="wrap">원본 노트: <a href="https://github.com/new-pow/bookshelf/blob/main/50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/practice/%EB%A7%A5%EC%97%90%EC%84%9C-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88-%EC%8B%A4%EC%8A%B5-%ED%99%98%EA%B2%BD.md">맥에서 컨테이너 실습할 때 VM(colima)이 필요한 이유</a> · <a href="../">다른 페이지</a> · 도구별 특징은 2026년 12월 기준입니다.</div></footer>
+
+<script>
+{
+const tools=[
+ ["colima","오픈소스 CLI. Lima VM 위에 docker나 containerd를 띄웁니다","가볍고 무료. --runtime containerd로 바꿀 수 있음"],
+ ["Docker Desktop","GUI, 확장 기능, 쿠버네티스 내장","일정 규모 이상 회사는 유료 라이선스 조건"],
+ ["OrbStack","맥 전용. 빠르게 뜨고 메모리를 적게 씁니다","쿠버네티스 내장"],
+ ["Rancher Desktop","containerd와 k3s(경량 쿠버네티스)가 기본",""],
+ ["Podman Desktop","데몬 없는 Podman을 VM 위에 띄웁니다","docker 대신 podman 명령"],
+ ["Apple container","큰 VM 하나 대신 컨테이너마다 아주 작은 VM","Apple이 만든 오픈소스 도구"]
+];
+const trouble=[
+ ["docker.sock ... no such file or directory","VM(엔진)이 꺼져 있어 소켓 파일이 없습니다","colima start"],
+ ["docker version에 Client만 나오고 Server가 없음","위와 같습니다","위와 같습니다"],
+ ["맥 메모리는 넉넉한데 컨테이너가 OOM으로 죽음","컨테이너가 쓸 수 있는 상한은 VM 크기입니다","colima start --memory 8처럼 VM을 키움"],
+ ["맥에서 빌드한 이미지가 회사 서버에서 exec format error","애플 실리콘의 VM은 arm64라 이미지도 arm64로 빌드됩니다","docker buildx build --platform linux/amd64"],
+ ["docker run -p로 띄운 앱이 localhost로 접속됨","colima가 VM의 포트를 맥으로 전달합니다","할 일 없음. 안 되면 colima status"]
+];
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const row=r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>";
+document.getElementById("tbTools").innerHTML=tools.map(row).join("");
+document.getElementById("tbTrouble").innerHTML=trouble.map(row).join("");
+
+const info={
+ cli:["맥 (macOS)","docker 명령은 빌드나 실행을 직접 하지 않습니다. 소켓으로 VM 안의 엔진에 요청만 보냅니다."],
+ vm:["리눅스 VM","colima가 띄운 진짜 리눅스 커널입니다. 컨테이너와 kind 클러스터가 쓰는 자원을 모두 합쳐도 이 VM 크기(6GiB)를 넘을 수 없습니다. CPU가 aarch64라 이미지도 arm64로 빌드됩니다."],
+ eng:["Docker 엔진","dockerd가 요청을 받고 containerd가 컨테이너 수명을 관리하며 runc가 namespace와 cgroup으로 실제 프로세스를 만듭니다."],
+ ctr:["컨테이너: hello-joker","실습에서 만든 FastAPI 앱입니다. docker run -p 8083:8083을 하면 colima가 포트를 맥으로 전달해서 localhost:8083으로 호출할 수 있습니다."],
+ kind:["컨테이너: kind 노드","kind는 쿠버네티스 노드를 컨테이너 하나로 흉내 냅니다. 노드 안에는 dockerd 없이 containerd가 있어서 kind load docker-image로 이미지를 넣어 줘야 합니다."],
+ pod:["파드","Deployment가 띄운 파드들입니다. 메모리 limit을 넘으면 cgroup이 프로세스를 죽이고 OOMKilled로 표시됩니다."]
+};
+const off='<span>❯ docker build . -t hello-joker:v1</span>\n<span class="err">ERROR: failed to connect to the docker API at\nunix://~/.colima/default/docker.sock; check if the path is correct\nand if the daemon is running: dial unix ...: connect:\nno such file or directory</span>';
+const on='<span>❯ docker version --format \'{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}\'</span>\n<span class="ok">29.5.2 linux/arm64</span>';
+const b=document.body,tog=document.getElementById("tog"),st=document.getElementById("st"),sk=document.getElementById("sk"),term=document.getElementById("term"),box=document.getElementById("info");
+let up=false;
+const render=()=>{
+ b.classList.toggle("down",!up);
+ tog.textContent=up?"colima stop":"colima start";
+ st.textContent=up?"VM 켜짐":"VM 꺼짐";
+ sk.textContent=up?"docker.sock 연결됨":"docker.sock 없음, 연결 실패";
+ term.innerHTML=up?on:off;
+};
+tog.addEventListener("click",()=>{up=!up;render();});
+const pick=el=>{
+ document.querySelectorAll(".layer.sel").forEach(x=>x.classList.remove("sel"));
+ el.classList.add("sel");
+ const [t,d]=info[el.dataset.k];
+ box.innerHTML="<b>"+esc(t)+"</b>"+esc(d);
+};
+document.querySelectorAll(".layer").forEach(el=>{
+ el.addEventListener("click",e=>{e.stopPropagation();pick(el);});
+ el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();pick(el);}});
+});
+const cp=document.getElementById("copy");
+cp.addEventListener("click",async()=>{
+ const txt=document.getElementById("cmdText").innerText;
+ try{await navigator.clipboard.writeText(txt);cp.textContent="복사됨";}catch(e){cp.textContent="복사 실패";}
+ setTimeout(()=>cp.textContent="복사",1500);
+});
+render();
+}
+</script>
+</body>
+</html>

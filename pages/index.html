@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bookshelf 공유 페이지</title>
+<meta name="description" content="독서·TIL 노트(bookshelf) 중 스터디에 공유하려고 만든 인터랙티브 페이지 모음.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eceae6);--panel:light-dark(#fff,#221f1c);--line:light-dark(#cfcac2,#3a3531);--mute:light-dark(#5d5850,#a9a39a);--brick:light-dark(#c8371e,#ff6a4d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Schibsted Grotesk","Noto Sans KR",system-ui,sans-serif}
+.band{padding-block:clamp(28px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.08;margin:0 0 12px}
+p{max-width:64ch;margin:0 0 12px;color:var(--mute)}
+a{color:var(--brick)}
+h2{font-size:15px;margin:32px 0 8px;color:var(--mute);font-weight:600}
+ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+li{border-bottom:1px solid var(--line)}
+li a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:16px 4px;color:var(--ink);text-decoration:none}
+li a:hover b,li a:focus-visible b{color:var(--brick)}
+li b{font-size:19px}
+li span{color:var(--mute);font-size:15px}
+li small{grid-column:1/-1;color:var(--mute);font-size:14px}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:520px){li a{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+  <h1>bookshelf 공유 페이지</h1>
+  <p>독서·TIL 노트 가운데 스터디에 공유하려고 만든 페이지 모음입니다. 원본 노트는 <a href="https://github.com/new-pow/bookshelf">GitHub 저장소</a>에 있습니다.</p>
+
+  <h2>『ML옵스와 머신러닝 엔지니어링』</h2>
+  <ul id="mlops"></ul>
+</div>
+</section>
+<footer class="band" style="padding-top:0"><div class="wrap">새 페이지는 <code>pages/</code> 아래에 추가하고 이 목록에 한 줄씩 적습니다.</div></footer>
+<script>
+{
+const pages=[
+ {href:"mlops/mac-container.html",title:"맥에서 컨테이너를 돌리려면 리눅스 VM이 필요한 이유",meta:"3장 실습",desc:"colima VM을 켜고 끄면서 docker CLI부터 파드까지의 층 구조와 docker.sock 오류를 보는 페이지"}
+];
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("mlops").innerHTML=pages.map(p=>`<li><a href="${esc(p.href)}"><b>${esc(p.title)}</b><span>${esc(p.meta)}</span><small>${esc(p.desc)}</small></a></li>`).join("");
+}
+</script>
+</body>
+</html>
