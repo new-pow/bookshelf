@@ -598,5 +598,35 @@ print(study.best_params)
 - 나중에 pyjokes 자리에 모델 로딩·추론 코드를 넣으면 같은 틀로 ML 서빙이 된다
 - 백엔드로 치면 : 데모용 **Hello World + 외부 의존성 하나**. Java 예제에서 JavaFaker로 가짜 데이터를 돌려주는 것과 같다
 
+## 질문: NVIDIA Container Toolkit은 뭐야?
+- 한 줄 답 : 컨테이너가 뜨는 순간, **호스트의 GPU 장치 파일과 드라이버 라이브러리를 컨테이너 안에 꽂아 주는 어댑터**. 그래서 이미지에 드라이버를 넣지 않아도 GPU를 쓴다
+
+### 왜 필요한가
+- 컨테이너는 격리돼 있어서 호스트의 GPU(`/dev/nvidia0` 같은 장치 파일)가 안 보인다
+- GPU 드라이버는 **커널 모듈 + 사용자 라이브러리(`libcuda.so`)** 한 쌍이고, 둘의 버전이 정확히 같아야 한다
+- 커널 모듈은 호스트에만 있다. 라이브러리를 이미지에 구워 넣으면 호스트마다 버전이 어긋난다
+- → "드라이버 쪽은 호스트 것을 빌려 쓴다"가 정답. 그 빌려주는 일을 툴킷이 한다
+
+### 무엇이 어디에 있나
+| 위치 | 들어 있는 것 | 누가 챙기나 |
+| --- | --- | --- |
+| 이미지 | 내 코드, PyTorch, CUDA 런타임(`libcudart`), cuDNN | 나 (Dockerfile) |
+| 툴킷이 꽂아 줌 | 장치 파일, `libcuda.so`, `nvidia-smi` | NVIDIA Container Toolkit |
+| 호스트 | GPU 커널 드라이버 | 인프라 (노드 이미지) |
+
+- 동작 : `docker run --gpus all ...` → 런타임이 컨테이너를 만들 때 툴킷의 훅이 끼어들어 장치·라이브러리를 마운트한다. 요즘은 CDI(Container Device Interface) 표준으로 "이 장치를 쓰려면 이 파일들을 넣어라"를 선언해 둔다
+- 호환 규칙 : 호스트 드라이버가 이미지의 CUDA보다 **같거나 새로워야** 한다. 반대면 `CUDA driver version is insufficient`
+
+### 쿠버네티스에서는
+| 구성 요소 | 하는 일 |
+| --- | --- |
+| NVIDIA Container Toolkit | 노드의 containerd가 GPU를 컨테이너에 꽂게 한다 |
+| Device Plugin | 노드의 GPU 개수를 `nvidia.com/gpu` 자원으로 스케줄러에 알린다 |
+| 파드 | `resources.limits: {nvidia.com/gpu: 1}`로 요청하면 GPU 있는 노드로 간다 |
+| GPU Operator | 드라이버, 툴킷, Device Plugin, 모니터링(DCGM)까지 한 번에 설치·관리 |
+
+- 백엔드로 치면 : 호스트에 설치된 네이티브 드라이버를 컨테이너에 **볼륨처럼 자동으로 마운트해 주는 어댑터**. Device Plugin은 CPU·메모리처럼 GPU도 `requests`/`limits`로 잡게 해 주는 확장 자원
+- ==? GPU는 비싸고 파드 하나가 통째로 잡는다. 작은 모델 여러 개는 GPU를 나눠 쓸까(MIG, time-slicing), CPU 추론으로 충분할까?==
+
 ## 참고 자료
 - [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://claude.ai/artifact/B3tdiwZTz8jox9oQBoW4B9)
