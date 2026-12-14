@@ -1,0 +1,179 @@
+<!doctype html><html lang="ko"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>피처 스토어 한눈에</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#d9d9d9,#333);--red:light-dark(#e4002b,#ff4d6a);--soft:light-dark(#f4f4f4,#1a1a1a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR','Archivo',system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{border-top:10px solid var(--ink)}
+h1{font-family:'Archivo','Noto Sans KR',sans-serif;font-stretch:112%;font-weight:800;font-size:clamp(30px,4.6vw,50px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;max-width:24ch}
+.lede{font-size:18px;max-width:64ch;margin:0}
+.lede b{color:var(--red)}
+.fig{position:relative;min-height:400px;margin-top:24px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:'Noto Sans KR',sans-serif}
+h3{font-family:'Archivo','Noto Sans KR',sans-serif;font-stretch:112%;font-size:28px;line-height:1.25;margin:0 0 6px;border-top:3px solid var(--ink);padding-top:14px}
+.sub{color:var(--mute);margin:0 0 20px;max-width:66ch}
+.probs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px}
+.prob{border-top:1px solid var(--line);padding-top:12px}
+.prob .n{font-family:'Archivo',sans-serif;font-stretch:125%;font-weight:800;font-size:44px;line-height:1;color:var(--red)}
+.prob h4{margin:8px 0 6px;font-size:18px}
+.prob p{margin:0 0 8px}
+.prob .fix{font-size:15px;background:var(--soft);padding:10px 12px}
+.prob .fix::before{content:"피처 스토어가 → ";font-weight:700}
+.pit{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:start}
+.tl{position:relative;min-height:260px}
+.tl>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;flex-direction:column;gap:14px}
+.ctrl label{font-weight:700}
+input[type=range]{width:100%;accent-color:var(--ink);height:44px}
+.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.out div{padding:12px;border:1.5px solid var(--line)}
+.out div.bad{border-color:var(--red)}
+.out small{display:block;color:var(--mute);font-size:13px}
+.out b{font-family:'Archivo',sans-serif;font-stretch:120%;font-size:34px;line-height:1.1}
+.out .bad b{color:var(--red)}
+.note{font-size:15px;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:700;white-space:nowrap}
+.foot{color:var(--mute);font-size:14px;margin-top:16px}
+@media(max-width:860px){.pit{grid-template-columns:minmax(0,1fr)}.fig{min-height:520px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.stack td:first-child::before{content:none}}
+@media(prefers-reduced-motion:reduce){.tok{display:none}}
+</style>
+</head><body>
+
+<section class="band top"><div class="wrap">
+  <h1>피처 스토어는 ‘모델 입력값’을 한 번 정의해 학습과 서빙이 똑같이 쓰게 하는 곳</h1>
+  <p class="lede">모델에 넣는 값(피처), 예를 들어 “이 유저의 최근 30일 주문 수”를 생각해 보세요. 학습할 땐 과거 데이터 전체로 계산하고, 서비스할 땐 요청이 올 때마다 몇 ms 안에 꺼내야 해요. 두 곳에서 따로 계산하면 <b>조금씩 달라지고, 모델이 조용히 틀립니다.</b> 피처 스토어는 계산을 한 곳에서 정의하고, 결과를 학습용 저장소와 서빙용 저장소 두 군데에 맞춰 넣어 줘요.</p>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="피처 스토어 흐름도"></svg></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h3>없으면 생기는 문제 넷</h3>
+  <p class="sub">피처 스토어는 결국 이 네 가지를 막으려고 생겼어요.</p>
+  <div class="probs">
+    <div class="prob"><div class="n">1</div><h4>학습-서빙 불일치 (skew)</h4><p>데이터 팀은 SQL·파이썬으로, 백엔드는 Kotlin 으로 같은 피처를 각자 구현해요. “30일”의 기준이 UTC 냐 KST 냐만 달라도 값이 어긋나요.</p><div class="fix">계산 로직을 한 번만 정의하고 양쪽이 같은 결과를 씀</div></div>
+    <div class="prob"><div class="n">2</div><h4>서빙이 느림</h4><p>요청마다 주문 테이블을 30일치 집계하면 API 가 버티지 못해요.</p><div class="fix">미리 계산해 Redis 같은 온라인 저장소에 두고 키로 바로 조회</div></div>
+    <div class="prob"><div class="n">3</div><h4>미래 정보 유출 (leakage)</h4><p>학습 데이터를 만들 때 ‘지금’ 값을 붙이면, 그 시점엔 몰랐던 정보로 학습하게 돼요. 학습 점수는 좋은데 운영에선 망해요.</p><div class="fix">시점 기준 조인(point-in-time join)으로 그때의 값만 붙여 줌</div></div>
+    <div class="prob"><div class="n">4</div><h4>팀마다 같은 걸 또 만듦</h4><p>추천팀도 사기탐지팀도 “최근 주문 수”를 각자 만들고, 정의가 미묘하게 달라요.</p><div class="fix">피처 목록(레지스트리)에서 찾아 그대로 재사용</div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h3>3번이 제일 헷갈려요: 시점 기준 조인</h3>
+  <p class="sub">유저 A가 어느 날 주문을 취소했고(라벨), 그 취소를 예측하는 모델을 학습한다고 해 볼게요. 학습 데이터에 붙일 ‘최근 주문 수’는 취소한 그 순간의 값이어야 해요.</p>
+  <div class="pit">
+    <div class="tl" id="tl"><svg id="tlsvg" role="img" aria-label="주문 수 타임라인"></svg></div>
+    <div class="ctrl">
+      <label for="day">라벨(취소)이 일어난 날: <span id="dayv"></span></label>
+      <input type="range" id="day" min="1" max="12" value="5">
+      <div class="out">
+        <div><small>시점 기준 조인 (그때 값)</small><b id="ok"></b></div>
+        <div class="bad"><small>그냥 최신 값 조인</small><b id="bad"></b></div>
+      </div>
+      <p class="note" id="msg"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h3>백엔드 개념으로 옮기면</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>피처 스토어 부품</th><th>하는 일</th><th>백엔드로 치면</th></tr></thead>
+    <tbody>
+      <tr><td>피처 정의</td><td data-l="하는 일">이름, 키(user_id), 계산식, 갱신 주기</td><td data-l="비유">공용 라이브러리에 둔 계산 함수 하나</td></tr>
+      <tr><td>오프라인 저장소</td><td data-l="하는 일">모든 시점의 값을 이력으로 보관. 학습용</td><td data-l="비유">이력 테이블, 데이터 웨어하우스</td></tr>
+      <tr><td>온라인 저장소</td><td data-l="하는 일">키별 최신 값만. ms 단위 조회. 서빙용</td><td data-l="비유">Redis 캐시, CQRS 읽기 모델</td></tr>
+      <tr><td>머티리얼라이즈</td><td data-l="하는 일">정의대로 계산해 두 저장소에 채움</td><td data-l="비유">배치·스트림으로 materialized view 갱신</td></tr>
+      <tr><td>레지스트리</td><td data-l="하는 일">어떤 피처가 있고 누가 쓰는지 목록</td><td data-l="비유">API 카탈로그, 스키마 레지스트리</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot">대표 도구: Feast(오픈소스), Tecton, SageMaker Feature Store, Vertex AI Feature Store. 작은 팀은 “웨어하우스 + Redis + 공용 계산 코드”로 직접 꾸리기도 해요.</p>
+</div></section>
+
+<script>
+{
+const fig=document.getElementById('fig'),svg=document.getElementById('svg');
+function box(x,y,w,h,t,s,red){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--bg)" stroke="${red?'var(--red)':'var(--ink)'}" stroke-width="${red?2.5:1.8}"/><text x="${x+w/2}" y="${y+h/2-(s?4:-5)}" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">${t}</text>${s?`<text x="${x+w/2}" y="${y+h/2+16}" text-anchor="middle" font-size="13" fill="var(--mute)">${s}</text>`:''}`}
+function arrow(p){return `<path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah)"/>`}
+let paths=[];
+function draw(){
+ const W=fig.clientWidth,H=fig.clientHeight,v=W<700;
+ let g=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker></defs>`;
+ paths=[];
+ if(!v){
+  const bw=Math.min(190,(W-80)/4.4),bh=66,c=[0,1,2,3].map(i=>12+i*(W-24-bw)/3),y1=H*.25-bh/2,y2=H*.72-bh/2,ym=H/2-bh/2;
+  g+=`<rect x="${c[1]-14}" y="${y1-30}" width="${c[2]-c[1]+bw+28}" height="${y2+bh-y1+50}" fill="var(--soft)" stroke="none"/>`;
+  g+=`<text x="${(c[1]+c[2]+bw)/2}" y="${y1-10}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--mute)" style="stroke:var(--soft)">피처 스토어</text>`;
+  g+=box(c[0],ym,bw,bh,'원천 데이터','주문 DB, 이벤트 로그');
+  g+=box(c[1],ym,bw,bh,'피처 정의 (한 곳)','order_cnt_30d(user)');
+  g+=box(c[2],y1,bw,bh,'오프라인 저장소','모든 시점의 이력');
+  g+=box(c[2],y2,bw,bh,'온라인 저장소','최신 값, Redis 등');
+  g+=box(c[3],y1,bw,bh,'모델 학습','배치, 시점 기준 조인');
+  g+=box(c[3],y2,bw,bh,'서빙 API','요청마다 ms 조회');
+  const P=[`M${c[0]+bw},${ym+bh/2}L${c[1]-2},${ym+bh/2}`,`M${c[1]+bw},${ym+bh/2-10}L${c[2]-2},${y1+bh/2}`,`M${c[1]+bw},${ym+bh/2+10}L${c[2]-2},${y2+bh/2}`,`M${c[2]+bw},${y1+bh/2}L${c[3]-2},${y1+bh/2}`,`M${c[2]+bw},${y2+bh/2}L${c[3]-2},${y2+bh/2}`];
+  P.forEach(p=>g+=arrow(p));paths=[[P[0],P[1],P[3]],[P[0],P[2],P[4]]];
+  g+=`<text x="${(c[1]+bw+c[2])/2}" y="${H-8}" text-anchor="middle" font-size="13" fill="var(--mute)">같은 정의로 계산한 값이 양쪽에 들어가서 학습과 서빙이 어긋나지 않아요</text>`;
+ }else{
+  const bw=Math.min(150,(W-28)/2),bh=60,cx=W/2,xL=W/2-bw-8,xR=W/2+8;
+  const r=[14,104,214,334];
+  g+=`<rect x="0" y="${r[1]-26}" width="${W}" height="${r[2]+bh-r[1]+40}" fill="var(--soft)"/>`;
+  g+=`<text x="10" y="${r[1]-9}" font-size="13" font-weight="700" fill="var(--mute)" style="stroke:var(--soft)">피처 스토어</text>`;
+  g+=box(cx-bw/2,r[0],bw,bh,'원천 데이터','주문 DB, 로그');
+  g+=box(cx-bw/2,r[1],bw,bh,'피처 정의','한 곳에서');
+  g+=box(xL,r[2],bw,bh,'오프라인','이력, 학습용');
+  g+=box(xR,r[2],bw,bh,'온라인','최신 값, 서빙용');
+  g+=box(xL,r[3],bw,bh,'모델 학습','배치');
+  g+=box(xR,r[3],bw,bh,'서빙 API','ms 조회');
+  const P=[`M${cx},${r[0]+bh}L${cx},${r[1]-2}`,`M${cx-10},${r[1]+bh}L${xL+bw/2},${r[2]-2}`,`M${cx+10},${r[1]+bh}L${xR+bw/2},${r[2]-2}`,`M${xL+bw/2},${r[2]+bh}L${xL+bw/2},${r[3]-2}`,`M${xR+bw/2},${r[2]+bh}L${xR+bw/2},${r[3]-2}`];
+  P.forEach(p=>g+=arrow(p));paths=[[P[0],P[1],P[3]],[P[0],P[2],P[4]]];
+  g+=`<text x="${cx}" y="${r[3]+bh+34}" text-anchor="middle" font-size="13" fill="var(--mute)">같은 정의 → 학습과 서빙이 같은 값</text>`;
+ }
+ g+=`<circle class="tok" id="t0" r="6" fill="var(--red)"/><circle class="tok" id="t1" r="6" fill="var(--red)"/>`;
+ svg.innerHTML=g;
+ svg._p=paths.map(ps=>{const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',ps.join(''));el.setAttribute('fill','none');svg.prepend(el);return el});
+}
+const ro=new ResizeObserver(draw);ro.observe(fig);draw();
+function tick(t){
+ (svg._p||[]).forEach((el,i)=>{const tok=document.getElementById('t'+i);if(!tok)return;const L=el.getTotalLength(),pt=el.getPointAtLength(((t/5200+i*.5)%1)*L);tok.setAttribute('cx',pt.x);tok.setAttribute('cy',pt.y)});
+ requestAnimationFrame(tick);
+}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(tick);
+
+const V=[0,1,1,2,2,3,3,3,5,6,8,9,9];
+const tl=document.getElementById('tl'),ts=document.getElementById('tlsvg'),rg=document.getElementById('day');
+function drawTl(){
+ const W=tl.clientWidth,H=tl.clientHeight,m={l:34,r:16,t:20,b:40},d=+rg.value,N=12,mx=10;
+ const x=i=>m.l+(i-1)*(W-m.l-m.r)/(N-1),y=v=>H-m.b-v*(H-m.t-m.b)/mx;
+ let g='';
+ [0,5,10].forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${v}</text>`);
+ let p='';for(let i=1;i<=N;i++)p+=(i>1?`L${x(i)},${y(V[i-1])}`:`M${x(i)},${y(V[0])}`)+`L${x(i)},${y(V[i])}`;
+ g+=`<path d="${p}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+ for(let i=1;i<=N;i+=W<480?2:1)g+=`<text x="${x(i)}" y="${H-m.b+20}" text-anchor="middle" font-size="13" fill="var(--mute)">${i}일</text>`;
+ g+=`<line x1="${x(d)}" x2="${x(d)}" y1="${m.t-6}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+ g+=`<circle cx="${x(d)}" cy="${y(V[d])}" r="7" fill="var(--ink)"/>`;
+ g+=`<circle cx="${x(N)}" cy="${y(V[N])}" r="7" fill="var(--red)"/>`;
+ g+=`<text x="${x(N)-10}" y="${y(V[N])-14}" text-anchor="end" font-size="13" font-weight="700" fill="var(--red)">오늘 값</text>`;
+ g+=`<text x="${x(d)+(d>9?-8:8)}" y="${m.t+8}" text-anchor="${d>9?'end':'start'}" font-size="13" font-weight="700" fill="var(--ink)">취소 시점</text>`;
+ g+=`<text x="${m.l}" y="${H-6}" font-size="13" fill="var(--mute)">유저 A의 최근 주문 수</text>`;
+ ts.innerHTML=g;
+ document.getElementById('dayv').textContent=d+'일';
+ document.getElementById('ok').textContent=V[d]+'건';
+ document.getElementById('bad').textContent=V[N]+'건';
+ document.getElementById('msg').textContent=V[d]===V[N]?'이 날은 두 값이 우연히 같아요. 하지만 대부분의 날짜에선 달라져요.':`최신 값을 붙이면 취소 시점엔 알 수 없었던 ${V[N]-V[d]}건의 미래 주문이 학습에 섞여요. 학습 점수는 좋아 보이지만 운영에선 그 정보가 없어요.`;
+}
+rg.oninput=drawTl;const ro2=new ResizeObserver(drawTl);ro2.observe(tl);
+}
+</script>
+
+<footer style="padding:24px max(5vw,16px);color:#888;font-size:14px;border-top:1px solid #8884">원본 노트: <a href="https://github.com/new-pow/bookshelf/blob/main/50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/ML%EC%98%B5%EC%8A%A4%EC%99%80-%EB%A8%B8%EC%8B%A0%EB%9F%AC%EB%8B%9D-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md" style="color:inherit">ML옵스와 머신러닝 엔지니어링</a> · <a href="../" style="color:inherit">다른 페이지</a></footer>
+</body></html>

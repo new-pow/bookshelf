@@ -43,6 +43,12 @@ footer{font-size:14px;color:var(--mute)}
 <script>
 {
 const pages=[
+ {href:"mlops/ch1-overview.html",title:"ML옵스 한눈에",meta:"1장",desc:"ML 수명주기 고리와 DevOps와의 차이, 1장 용어를 백엔드 개념에 빗대 정리"},
+ {href:"mlops/feature-store.html",title:"피처 스토어 한눈에",meta:"1장",desc:"학습-서빙 불일치와 시점 기준 조인을 슬라이더로 보는 페이지"},
+ {href:"mlops/ch2-route-map.html",title:"2장 ML옵스란 무엇인가",meta:"2장",desc:"수명주기 노선도에서 개념을 눌러 보는 2장 정리"},
+ {href:"mlops/qa-ch1-2.html",title:"ML옵스 스터디 Q&A, 1~2장",meta:"1~2장",desc:"질문 16개와 답, 확인 문제"},
+ {href:"mlops/ch3-qa.html",title:"3장 쿠버네티스 위에서 애플리케이션 구축하기",meta:"3장",desc:"컨테이너·FastAPI·GPU·콜드 스타트 질문과 답"},
+ {href:"mlops/image-layers.html",title:"컨테이너 이미지 층 한눈에",meta:"3장",desc:"층 캐싱을 버튼으로 따라가 보고, 층이 어디에 저장되는지 보는 페이지"},
  {href:"mlops/mac-container.html",title:"맥에서 컨테이너를 돌리려면 리눅스 VM이 필요한 이유",meta:"3장 실습",desc:"colima VM을 켜고 끄면서 docker CLI부터 파드까지의 층 구조와 docker.sock 오류를 보는 페이지"}
 ];
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

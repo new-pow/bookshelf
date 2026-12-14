@@ -1,0 +1,173 @@
+<!doctype html><html lang="ko"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>ML옵스 한눈에</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#d9d9d9,#333);--red:light-dark(#e4002b,#ff4d6a);--soft:light-dark(#f4f4f4,#1a1a1a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR','Archivo',system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{border-top:10px solid var(--ink)}
+h1{font-family:'Archivo','Noto Sans KR',sans-serif;font-stretch:112%;font-weight:800;font-size:clamp(30px,4.6vw,50px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;max-width:22ch}
+.lede{font-size:18px;max-width:60ch;margin:0}
+.lede b{color:var(--red)}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:28px;align-items:stretch}
+.fig{position:relative;min-height:440px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:'Noto Sans KR',sans-serif}
+.node{cursor:pointer}
+.node:focus{outline:none}
+.node:focus circle.ring{stroke:var(--red);stroke-width:3}
+.detail{border-top:3px solid var(--ink);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+.num{font-family:'Archivo',sans-serif;font-stretch:125%;font-weight:800;font-size:64px;line-height:1;letter-spacing:-.03em}
+.detail h2{font-size:24px;margin:0;line-height:1.3}
+.detail p{margin:0}
+.detail .be{background:var(--soft);padding:12px 14px;border-left:3px solid var(--mute);font-size:15px}
+.detail .be span{color:var(--mute);display:block;font-size:13px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}
+button.on{background:var(--ink);color:var(--bg)}
+h3{font-family:'Archivo','Noto Sans KR',sans-serif;font-stretch:112%;font-size:28px;line-height:1.25;letter-spacing:-.01em;margin:0 0 6px;border-top:3px solid var(--ink);padding-top:14px}
+.sub{color:var(--mute);margin:0 0 20px;max-width:66ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:700;white-space:nowrap}
+td.ml{color:var(--red)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 32px}
+.term{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.term b{font-size:17px}
+.term small{color:var(--mute);font-size:14px}
+.term .eq{font-size:14px}
+.term .eq::before{content:"백엔드로 치면 → ";color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.two div{background:var(--soft);padding:18px}
+.two h4{margin:0 0 6px;font-size:18px}
+.two p{margin:0}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.stack td:first-child::before{content:none}.num{font-size:48px}}
+@media(prefers-reduced-motion:reduce){.tok{display:none}}
+</style>
+</head><body>
+
+<section class="band top"><div class="wrap">
+  <h1>ML옵스는 모델을 ‘한 번 만들고 끝’이 아니게 하는 일</h1>
+  <p class="lede">일반 코드는 안 고치면 어제처럼 돌아가요. 하지만 ML 모델은 <b>세상이 바뀌면 코드 한 줄 안 바꿔도 점점 틀려집니다.</b> 그래서 데이터를 모으고, 학습하고, 배포하고, 지켜보다가 다시 학습하는 고리를 사람 손 대신 자동으로, 언제 돌려도 같은 결과가 나오게 굴리는 것. 그게 ML옵스예요.</p>
+
+  <div class="hero">
+    <div class="fig" id="fig" aria-label="ML 수명주기 고리"><svg id="svg" role="img"></svg></div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h3>왜 ‘DevOps 그대로’로는 안 될까</h3>
+  <p class="sub">DevOps 는 코드가 바뀔 때 안전하게 내보내는 법이에요. ML 에서는 코드 말고도 바뀌는 게 둘 더 있어요. 데이터와 모델이요.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th></th><th>일반 백엔드 서비스</th><th>ML 이 들어간 서비스</th></tr></thead>
+    <tbody>
+      <tr><td>바뀌는 것</td><td data-l="백엔드">코드</td><td data-l="ML" class="ml">코드 + 데이터 + 모델</td></tr>
+      <tr><td>고장 나는 모습</td><td data-l="백엔드">예외, 5xx, 타임아웃</td><td data-l="ML" class="ml">에러 없이 조용히 틀린 답</td></tr>
+      <tr><td>테스트</td><td data-l="백엔드">단위·통합 테스트</td><td data-l="ML">+ 데이터 검증, 모델 성능 평가</td></tr>
+      <tr><td>배포 후</td><td data-l="백엔드">그대로 동작</td><td data-l="ML" class="ml">입력 분포가 바뀌면 성능 하락</td></tr>
+      <tr><td>파이프라인</td><td data-l="백엔드">CI / CD</td><td data-l="ML">CI / CD + CT(지속 학습)</td></tr>
+      <tr><td>재현하려면</td><td data-l="백엔드">커밋 해시</td><td data-l="ML">커밋 + 데이터 버전 + 하이퍼파라미터 + 시드</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h3>ML 엔지니어링과 ML옵스, 뭐가 달라요?</h3>
+  <p class="sub">책 제목에 둘이 같이 있죠. 겹치는 부분이 많지만 초점이 조금 달라요.</p>
+  <div class="two">
+    <div><h4>ML 엔지니어링</h4><p>모델을 실제 제품 안에서 쓸 수 있게 만드는 엔지니어링 전반. 데이터 파이프라인, 학습 코드, 서빙 API 같은 ‘만드는 일’이에요.</p></div>
+    <div><h4>ML옵스</h4><p>그렇게 만든 것을 버전 관리하고, 자동화하고, 모니터링하며 계속 굴리는 실천과 도구. ‘굴리는 일’이에요. DevOps 의 ML 판이라고 보면 돼요.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h3>1장에 자주 나오는 단어</h3>
+  <p class="sub">익숙한 백엔드 개념에 빗대어 적었어요. 완전히 같지는 않으니 ‘감 잡기’용으로 보세요.</p>
+  <div class="terms" id="terms"></div>
+  <p class="foot">책에서 막힌 단어를 보내 주시면 이 목록에 더해서 1장 정리에 넣을게요.</p>
+</div></section>
+
+<script>
+{
+const S=[
+ {n:'데이터 수집',d:'로그, DB, 이벤트 같은 곳에서 학습에 쓸 원재료를 모아요. 정답(라벨)이 붙어 있어야 하는 경우가 많아요.',b:'Kafka 로 이벤트를 쌓고 배치로 적재하는 일'},
+ {n:'데이터 준비',d:'빠진 값을 채우고, 이상한 값을 거르고, 모델이 먹을 수 있는 숫자(피처)로 바꿔요. 실제 일의 대부분이 여기서 나와요.',b:'외부 입력을 검증하고 도메인 객체로 변환하는 계층'},
+ {n:'학습·실험',d:'알고리즘과 설정(하이퍼파라미터)을 바꿔 가며 여러 번 학습해 보고, 어떤 조합이 가장 좋은지 기록해요.',b:'설정만 바꿔 가며 돌려 보는 성능 테스트'},
+ {n:'검증·등록',d:'따로 떼어 둔 데이터로 성능을 재고, 기준을 넘으면 버전을 붙여 모델 저장소(레지스트리)에 올려요.',b:'테스트 통과한 빌드를 버전 태그 달아 Nexus·ECR 에 올리기'},
+ {n:'배포·서빙',d:'모델을 API 나 배치 작업으로 내보내 실제 요청에 답하게 해요. 카나리·A/B 로 조금씩 바꾸기도 해요.',b:'새 이미지를 k8s 에 롤아웃하는 일'},
+ {n:'모니터링',d:'응답 속도뿐 아니라 입력 데이터 분포와 예측 품질이 변하는지 봐요. 많이 변했으면(드리프트) 다시 첫 단계로 돌아가 재학습해요.',b:'Datadog 대시보드 + 알람. 다만 에러가 아닌 “정확도”를 본다는 점이 달라요',red:1}
+];
+let cur=0,t0=performance.now(),raf;
+const svg=document.getElementById('svg'),fig=document.getElementById('fig'),det=document.getElementById('detail');
+function pos(i,cx,cy,rx,ry){const a=-Math.PI/2+i*2*Math.PI/S.length;return[cx+rx*Math.cos(a),cy+ry*Math.sin(a),a]}
+function draw(){
+ const W=fig.clientWidth,H=fig.clientHeight,cx=W/2,cy=H/2;
+ const mx=W<520?62:96,rx=Math.max(70,W/2-mx),ry=Math.max(80,H/2-52);
+ let g=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--line)" stroke-width="10"/>`;
+ const [x5,y5]=pos(5,cx,cy,rx,ry),[x0,y0]=pos(0,cx,cy,rx,ry);
+ g+=`<path d="M${x5},${y5} A${rx},${ry} 0 0 1 ${x0},${y0}" fill="none" stroke="var(--red)" stroke-width="10"/>`;
+ g+=`<text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="${W<520?22:30}" font-weight="800" fill="var(--ink)" style="font-family:Archivo,sans-serif;font-stretch:120%">MLOps</text>`;
+ g+=`<text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="14" fill="var(--mute)">이 고리를 자동으로, 반복해서</text>`;
+ const [xr,yr]=[(x5+x0)/2,(y5+y0)/2];
+ g+=`<text x="${xr-14}" y="${yr+4}" text-anchor="end" font-size="13" font-weight="700" fill="var(--red)">드리프트 → 재학습</text>`;
+ S.forEach((s,i)=>{
+  const [x,y,a]=pos(i,cx,cy,rx,ry),on=i===cur,c=Math.cos(a);
+  const anc=Math.abs(c)<.3?'middle':c>0?'start':'end',lx=x+(Math.abs(c)<.3?0:c>0?26:-26),ly=y+(Math.abs(c)<.3?(Math.sin(a)<0?-30:40):5);
+  g+=`<g class="node" tabindex="0" data-i="${i}" role="button" aria-label="${i+1}. ${s.n}">
+   <circle class="ring" cx="${x}" cy="${y}" r="20" fill="${on?(s.red?'var(--red)':'var(--ink)'):'var(--bg)'}" stroke="${s.red?'var(--red)':'var(--ink)'}" stroke-width="2.5"/>
+   <text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="800" fill="${on?'var(--bg)':'var(--ink)'}" style="stroke:none">${i+1}</text>
+   <text x="${lx}" y="${ly}" text-anchor="${anc}" font-size="${W<520?13:15}" font-weight="${on?800:600}" fill="var(--ink)">${s.n}</text></g>`;
+ });
+ g+=`<circle class="tok" id="tok" r="7" fill="var(--red)"/>`;
+ svg.innerHTML=g;
+ svg.querySelectorAll('.node').forEach(n=>{n.onclick=()=>pick(+n.dataset.i);n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(+n.dataset.i)}}});
+ svg._geo={cx,cy,rx,ry};
+}
+function tick(t){
+ const tok=document.getElementById('tok'),g=svg._geo;
+ if(tok&&g){const a=-Math.PI/2+((t-t0)/9000%1)*2*Math.PI;tok.setAttribute('cx',g.cx+g.rx*Math.cos(a));tok.setAttribute('cy',g.cy+g.ry*Math.sin(a))}
+ raf=requestAnimationFrame(tick);
+}
+function pick(i){
+ cur=(i+S.length)%S.length;const s=S[cur];
+ det.innerHTML=`<div class="num" style="color:${s.red?'var(--red)':'var(--ink)'}">0${cur+1}</div><h2>${s.n}</h2><p>${s.d}</p><div class="be"><span>백엔드로 치면</span>${s.b}</div>
+ <div class="nav"><button id="pv">이전 단계</button><button id="nx" class="on">다음 단계</button></div>`;
+ document.getElementById('pv').onclick=()=>pick(cur-1);
+ document.getElementById('nx').onclick=()=>pick(cur+1);
+ draw();
+}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+pick(0);
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)raf=requestAnimationFrame(tick);
+
+const T=[
+ ['모델','데이터에서 규칙을 스스로 배운 함수. 입력을 넣으면 예측을 내놓아요.','배포되는 바이너리(아티팩트). 단, 로직을 사람이 아니라 데이터가 썼어요'],
+ ['학습 (training)','데이터를 보여 주며 모델 안의 숫자(가중치)를 맞춰 가는 과정.','빌드. 소스 대신 데이터로 결과물을 만드는 셈'],
+ ['추론 (inference)','학습된 모델로 새 입력에 대한 예측을 내는 것.','런타임에 API 요청을 처리하는 일'],
+ ['피처 (feature)','모델에 넣는 입력값 하나하나. 예: 최근 7일 주문 수.','요청 DTO 의 필드'],
+ ['라벨 (label)','학습 데이터에 붙은 정답. 예: 이 거래는 사기였다.','테스트의 기대값(expected)'],
+ ['하이퍼파라미터','학습 전에 사람이 정하는 설정값. 학습률, 트리 개수 등.','application.yml 의 튜닝 값'],
+ ['데이터 드리프트','운영 중 들어오는 입력의 분포가 학습 때와 달라지는 것.','트래픽 패턴이 바뀌어 캐시 적중률이 무너지는 상황과 비슷'],
+ ['모델 레지스트리','모델 버전과 성능 기록, 배포 단계를 관리하는 저장소.','Nexus·ECR 같은 아티팩트 저장소'],
+ ['피처 스토어','학습과 서빙이 같은 피처를 같은 방식으로 쓰게 모아 둔 저장소.','공용 조회 모델(읽기 전용 테이블)을 여러 서비스가 함께 쓰는 것'],
+ ['실험 추적','어떤 데이터·설정으로 학습했고 결과가 어땠는지 기록하는 것.','빌드 로그 + 배포 이력'],
+ ['CT (Continuous Training)','새 데이터나 드리프트가 생기면 자동으로 다시 학습하는 파이프라인.','CI 가 커밋에 반응하듯, 데이터 변화에 반응하는 파이프라인'],
+ ['서빙 (serving)','모델을 온라인 API 나 배치로 실제 요청에 쓰이게 내보내는 것.','서비스 배포'],
+];
+document.getElementById('terms').innerHTML=T.map(([a,b,c])=>`<div class="term"><b>${a}</b><small>${b}</small><span class="eq">${c}</span></div>`).join('');
+}
+</script>
+
+<footer style="padding:24px max(5vw,16px);color:#888;font-size:14px;border-top:1px solid #8884">원본 노트: <a href="https://github.com/new-pow/bookshelf/blob/main/50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/ML%EC%98%B5%EC%8A%A4%EC%99%80-%EB%A8%B8%EC%8B%A0%EB%9F%AC%EB%8B%9D-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md" style="color:inherit">ML옵스와 머신러닝 엔지니어링</a> · <a href="../" style="color:inherit">다른 페이지</a></footer>
+</body></html>

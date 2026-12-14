@@ -1,6 +1,7 @@
 # 📕 ML옵스와 머신러닝 엔지니어링
 - 지은이 : TODO
 - 읽은 기간 : TODO
+> 인터랙티브 버전: https://new-pow.github.io/bookshelf/pages/ (1~3장 그림·Q&A 페이지 모음, 1~2장 Q&A: https://new-pow.github.io/bookshelf/pages/mlops/qa-ch1-2.html)
 ---
 # 1장. ML옵스와 머신러닝 엔지니어링 시작하기
 ## 요약
@@ -150,8 +151,8 @@
 - 한 줄 정리 : 피처는 **신호가 변하는 속도**에 맞춰 갱신하고, 모델은 **세상이 변하는 속도와 라벨이 도착하는 속도**에 맞춰 재학습한다
 
 ## 참고 자료
-- [ML옵스 한눈에](https://claude.ai/artifact/4WiGFc1FK5SYsJH4Ag5K4z)
-- [피처 스토어 한눈에](https://claude.ai/artifact/1Vz78k6j4YnPJTMB9MDzFY)
+- [ML옵스 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/ch1-overview.html)
+- [피처 스토어 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/feature-store.html)
 
 ---
 # 2장. ML옵스란 무엇인가
@@ -493,7 +494,7 @@ print(study.best_params)
 - 한 줄 정리 : 뼈대는 ML옵스 그대로, **고치는 대상이 가중치에서 프롬프트·컨텍스트로**, 걱정거리에 비용·환각·제공자 버전이 더해진 것
 
 ## 참고 자료
-- [2장 ML옵스란 무엇인가](https://claude.ai/artifact/8VkkJnm8EURyg2yHxrSRkx)
+- [2장 ML옵스란 무엇인가](https://new-pow.github.io/bookshelf/pages/mlops/ch2-route-map.html)
 
 # 3장. 쿠버네티스 위에서 애플리케이션 구축하기
 ## 요약
@@ -701,5 +702,5 @@ print(study.best_params)
 - 백엔드로 치면 : 서버에 jar가 이미 있으면 인스턴스를 하나 더 띄울 때 다시 받지 않지만, JVM 시작과 Spring 컨텍스트 로딩은 인스턴스마다 따로 한다
 
 ## 참고 자료
-- [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://claude.ai/artifact/B3tdiwZTz8jox9oQBoW4B9)
-- [컨테이너 이미지 층 한눈에](https://claude.ai/artifact/UQoTbHERyYpy9uM6pEJQaC) : 층 공유·층 순서·콜드 스타트를 그림과 시뮬레이션으로
+- [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html)
+- [컨테이너 이미지 층 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/image-layers.html) : 층 공유·층 순서·콜드 스타트를 그림과 시뮬레이션으로
