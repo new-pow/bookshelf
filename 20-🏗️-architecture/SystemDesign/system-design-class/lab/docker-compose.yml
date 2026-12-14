@@ -1,0 +1,20 @@
+# 3장 실험용 Redis 환경
+# 실행:  docker compose up -d
+# 접속:  docker exec -it lab-redis redis-cli
+# GUI :  http://localhost:5540  (RedisInsight, 연결 호스트: redis, 포트: 6379)
+# 종료:  docker compose down
+
+services:
+  redis:
+    image: redis:8          # Redis 8부터 Bloom / Cuckoo / Count-Min Sketch / Top-K 기본 포함, HLL은 원래 내장
+    container_name: lab-redis
+    ports:
+      - "6379:6379"
+
+  redisinsight:             # 선택 사항: 웹 GUI로 키와 메모리 사용량 확인
+    image: redis/redisinsight:latest
+    container_name: lab-redisinsight
+    ports:
+      - "5540:5540"
+    depends_on:
+      - redis
