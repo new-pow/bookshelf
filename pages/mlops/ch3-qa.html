@@ -86,6 +86,7 @@ td.hot{color:var(--red);font-weight:700}
 .hop{font-size:13px;color:var(--mute);padding:6px 0 6px 14px;margin-left:18px;border-left:3px solid var(--red)}
 .hop i{font-style:normal;color:var(--red);font-weight:800;margin-right:4px}.hop small{display:block}
 .net .cap{margin:10px 0 0}
+.trip{margin:0;padding-left:22px}.trip li{margin-bottom:4px}.trip b{display:inline-block;min-width:7.5em;color:var(--red)}
 
 @media(max-width:860px){.qa{grid-template-columns:3em minmax(0,1fr)}.qa .side{grid-column:2;margin-top:14px}}
 @media(max-width:600px){.qa .n{font-size:30px}}
@@ -194,24 +195,29 @@ const Q=[
   b:'-it 없이 = <code>nohup java -jar &amp;</code>, -it = 서버에 SSH로 들어가 셸 쓰기. 쿠버네티스에서는 <code>kubectl exec -it &lt;pod&gt; -- bash</code>.'},
  {q:'서버가 떴는데 왜 curl이 안 돼? 포트는 왜 안 열렸어?',
   src:'3장 실습: -p 없이 띄우고 맥에서 curl localhost:8083 → exit code 7 (연결 실패)',
-  a:'포트는 컨테이너 안에서는 열려 있다. 컨테이너는 자기만의 네트워크를 갖고, 도커는 기본으로 바깥과 잇지 않는다. -p가 그 길을 뚫는다.',
-  body:`<h4>요청이 지나가는 길</h4>
+  a:'포트는 컨테이너 안에서는 열려 있다. 컨테이너는 맥과 다른 “작은 컴퓨터”처럼 자기 네트워크를 갖고, 도커는 기본으로 바깥과 길을 잇지 않는다. -p가 그 길을 만든다.',
+  body:`<h4>먼저, 네트워크 기초 다섯 가지</h4>${T(['개념','쉬운 말','이번 상황에서'],[['IP 주소','컴퓨터(네트워크 카드)의 주소','맥, VM, 컨테이너가 각자 다른 IP'],['포트','한 컴퓨터 안에서 프로그램을 고르는 방 번호','uvicorn은 8083번 방에서 대기'],['소켓','IP + 포트 한 쌍. 연결의 양 끝','컨테이너IP:8083 ↔ 맥IP:51234'],['listen','“이 방에서 기다릴게”라고 운영체제에 등록','Uvicorn running on 0.0.0.0:8083'],['localhost','“나 자신”. 그 컴퓨터 밖으로 안 나간다','맥의 localhost ≠ 컨테이너의 localhost']],[0])}
+  <p style="margin:8px 0 0">요청이 닿으려면 <b>① 그 IP까지 갈 길</b>이 있고 <b>② 그 포트에서 누가 listen</b>해야 한다. 이번엔 ②는 됐고 ①이 없었다.</p>
+  <h4>컨테이너는 자기만의 네트워크를 가진다</h4>${L(['<b>network namespace</b>: 네트워크 장치, IP, 포트 번호표, 라우팅 표를 통째로 따로 떼어 준다. 그래서 컨테이너의 8083과 VM의 8083은 이름만 같은 다른 방','<b>veth 쌍</b>: 양 끝이 이어진 가상 랜선. 한쪽은 컨테이너 안 eth0, 다른 쪽은 VM에 꽂힌다','<b>docker0 브리지</b>: VM 안의 가상 스위치. 컨테이너 랜선이 모이는 곳','비유: 사무실(VM) 안 칸막이 방(컨테이너)마다 내선 번호가 있다. 대표 번호로 온 전화를 누군가 내선으로 돌려 줘야 방까지 간다. -p가 그 “돌려 주기” 설정'])}
+  <h4>요청이 지나가는 길 (맥에서는 경계가 두 개)</h4>
   <div class="net" role="img" aria-label="맥에서 컨테이너까지 포트가 이어지는 구조">
    <div class="nb mac"><b>맥</b><span class="pill">curl localhost:8083</span></div>
-   <div class="hop"><i>①</i> colima 포트 포워딩</div>
+   <div class="hop"><i>①</i> colima 포트 포워딩 <small>맥 8083을 대신 받아 VM 8083으로</small></div>
    <div class="nb vm"><b>colima VM (도커 호스트)</b><span class="pill">VM :8083</span>
-    <div class="hop in"><i>②</i> iptables NAT <small>-p 8083:8083이 만든다</small></div>
-    <div class="nb br"><b>docker0 브리지</b>
-     <div class="nb ct"><b>컨테이너 network namespace</b><small>자기만의 localhost · IP · 포트 공간</small><span class="pill on">uvicorn :8083</span></div>
+    <div class="hop in"><i>②</i> iptables DNAT <small>목적지를 컨테이너IP:8083으로 바꾼다. -p 8083:8083이 만드는 규칙</small></div>
+    <div class="nb br"><b>docker0 브리지 (가상 스위치)</b><small>veth 랜선으로 컨테이너와 연결</small>
+     <div class="nb ct"><b>컨테이너 network namespace</b><small>자기만의 localhost · IP · 포트 번호표</small><span class="pill on">uvicorn 0.0.0.0:8083</span></div>
     </div>
    </div>
-   <p class="cap">-p 없이 띄우면 ①②가 둘 다 없다. 안쪽 8083과 호스트 8083은 이름만 같은 다른 포트.</p>
+   <p class="cap">-p 없이 띄우면 ①②가 둘 다 없다 → 맥 8083에 아무도 없어서 바로 거절(connection refused).</p>
   </div>
-  <h4>도커가 기본으로 아무것도 안 여는 이유</h4>${L(['<b>보안</b>: 이미지가 무슨 포트를 여는지 다 알 수 없으니 명시한 것만','<b>포트 충돌</b>: 같은 이미지 3개는 안에서 모두 8083 → 밖에서는 <code>-p 8081:8083</code>, <code>-p 8082:8083</code>','<b>명시성</b>: 공개 여부는 이미지가 아니라 띄우는 사람이 정한다'])}
-  <h4>EXPOSE는?</h4>${L(['“8083을 쓴다”는 메모. 실제로 열지 않는다','<code>docker run -P</code>(대문자)가 EXPOSE 포트를 임의 호스트 포트에 자동 연결할 때만 쓰인다'])}
-  ${T(['도커','쿠버네티스','백엔드로 치면'],[['앱이 컨테이너 안에서 포트 열기','같음','EC2 안에서 서버가 8080 대기'],['EXPOSE','containerPort (거의 표시용)','README의 “8080 씀”'],['-p 8083:8083','Service, 로컬 확인은 kubectl port-forward','보안 그룹 인바운드 + LB 타겟']],[0])}`,
-  b:'서버는 떴는데 보안 그룹·로드밸런서에 포트를 안 열어 둔 상태. -p가 인바운드 규칙이다.'}
-
+  <h4>요청 하나의 여행</h4><ol class="trip"><li><b>맥</b> curl이 127.0.0.1:8083에 연결 시도</li><li><b>맥 → VM</b> colima가 받아서 VM 8083으로 넘김</li><li><b>VM</b> iptables가 목적지를 컨테이너IP:8083으로 바꿈 (DNAT)</li><li><b>VM → 컨테이너</b> docker0 브리지 → veth → eth0</li><li><b>컨테이너</b> 8083에서 기다리던 uvicorn이 응답</li><li><b>돌아오는 길</b> NAT 표가 바꾼 주소를 기억해 원래대로 돌려놓음</li></ol>
+  <h4>그런데 바깥으로 나가는 건 왜 돼?</h4>${L(['컨테이너 안에서 pip install로 인터넷에 나가는 건 -p 없이 된다','나갈 때 도커가 <b>SNAT(마스커레이드)</b>로 출발 주소를 VM 주소로 바꿔 준다. 집 공유기가 여러 기기를 공인 IP 하나로 내보내는 것과 같다','기본 설정은 <b>나가기는 허용, 들어오기는 명시한 것만</b>. 공유기에서 포트 포워딩을 설정해야 집 서버에 밖에서 들어올 수 있는 것과 같다','안 여는 이유: 보안(명시한 것만), 포트 충돌(같은 이미지 3개는 안에서 모두 8083), 명시성(공개 여부는 띄우는 사람이 정함)'])}
+  <h4>헷갈리는 것 셋</h4>${L(['<b>EXPOSE 8083</b>: 메모일 뿐 실제로 열지 않는다. docker run -P(대문자)가 자동 연결할 때만 쓰인다','<b>--host 0.0.0.0이 꼭 필요한 이유</b>: 0.0.0.0은 “모든 네트워크 카드에서 받겠다”. 127.0.0.1로 listen하면 컨테이너 자기 자신이 보낸 요청만 받는다. 브리지로 들어온 요청은 eth0으로 오니까 -p를 줘도 응답이 없다 (curl exit 52, Empty reply)','<b>-p 127.0.0.1:8083:8083</b>: 호스트 쪽도 고를 수 있다. 그 호스트 안에서만 접속되고 같은 와이파이의 다른 PC는 못 들어온다'])}
+  <h4>직접 확인해 보기</h4>${T(['명령','보는 것'],[['docker ps','PORTS 열. -p 없으면 <code>8083/tcp</code>, 있으면 <code>0.0.0.0:8083-&gt;8083/tcp</code>'],['docker port &lt;컨테이너&gt;','어떤 호스트 포트가 어떤 컨테이너 포트로 이어졌나'],['docker inspect -f &#39;{{.NetworkSettings.IPAddress}}&#39; &lt;컨테이너&gt;','컨테이너의 브리지 IP'],['curl -v localhost:8083','Connection refused = 길이 없음(exit 7), Empty reply = 길은 있는데 앱이 못 받음(exit 52)']],[0])}
+  <h4>도커 · 쿠버네티스 · 백엔드</h4>${T(['도커','쿠버네티스','백엔드로 치면'],[['앱이 0.0.0.0:8083 listen','같음','EC2 안에서 서버가 8080 대기'],['EXPOSE','containerPort (거의 표시용)','README의 “8080 씀”'],['network namespace + docker0','파드마다 IP, CNI가 노드 간 연결','VPC 안 사설 IP'],['-p 8083:8083 (DNAT)','Service (kube-proxy가 비슷한 DNAT), 로컬은 kubectl port-forward','보안 그룹 인바운드 + LB 타겟'],['SNAT로 나가기','노드 IP로 나가기','NAT 게이트웨이']],[0])}`,
+  b:'서버는 떴는데 보안 그룹·로드밸런서에 포트를 안 열어 둔 상태. -p가 인바운드 규칙이고, SNAT로 나가는 건 NAT 게이트웨이.',
+  d:'Service도 결국 iptables DNAT라면, kubectl port-forward는 같은 원리일까? (힌트: port-forward는 API 서버를 거치는 터널)'}
 
 ];
 const nn=i=>String(i+1).padStart(2,'0');
