@@ -701,6 +701,62 @@ print(study.best_params)
 	- 대가 : 노드마다 디스크를 수 GB씩 차지한다
 - 백엔드로 치면 : 서버에 jar가 이미 있으면 인스턴스를 하나 더 띄울 때 다시 받지 않지만, JVM 시작과 Spring 컨텍스트 로딩은 인스턴스마다 따로 한다
 
+## 질문: JVM 백엔드에서 모델을 쓴다면 파이썬 모델 서버를 따로 둘까, ONNX로 JVM 안에서 돌릴까?
+- 위 FastAPI 질문의 토론거리에서 이어짐
+- 출발점 : **작은 표 형태 모델은 ONNX로 JVM 안에서, 크거나 GPU가 필요하거나 자주 바뀌는 모델은 파이썬 모델 서버로**
+- ONNX : 학습 프레임워크(PyTorch, scikit-learn, XGBoost)와 상관없는 모델 파일 형식. ONNX Runtime(C++)에 Java 바인딩이 있어서 Kotlin에서 `session.run(inputs)`로 바로 호출한다
+
+| | ONNX로 JVM 안에서 | 파이썬 모델 서버 따로 |
+| --- | --- | --- |
+| 지연 | 네트워크 홉 없음, 수 ms 이하 | HTTP·gRPC 한 번 더 |
+| 장애 지점 | 늘지 않음 | 서비스 하나 추가 (타임아웃, 폴백 필요) |
+| 리소스 | 앱 파드의 native 메모리를 같이 씀 | 모델 서버만 따로 스케일, GPU도 그쪽에만 |
+| 모델 교체 | 앱 재배포 또는 핫 리로드 구현 | 모델 서버만 배포 |
+| 전처리 | Kotlin으로 다시 짜야 함 → **학습-서빙 불일치 위험** | 학습 때 파이썬 코드 그대로 |
+| 팀 역할 | 백엔드가 모델 실행까지 책임 | 데이터 팀이 소유, API 계약만 맞춤 |
+
+### 판단 순서
+1. GPU가 필요하거나 수백 MB를 넘으면 → 모델 서버
+2. 전처리를 파이썬 밖으로 옮기기 어려우면 → 모델 서버 (또는 피처 스토어에서 전처리를 끝내 두고 완성된 숫자만 넘기기)
+3. 지연이 빡빡하고, 모델이 작고, 교체가 드물면 → ONNX
+4. 애매하면 모델 서버로 시작하고, 지연이 실제로 측정된 모델만 ONNX로 옮긴다
+
+### ONNX가 안 맞는 신호
+- 토크나이저, pandas 변환 같은 복잡한 전처리
+- 변환이 안 되는 연산자, 사용자 정의 레이어, opset 버전 차이. 변환 뒤 원본과 출력 비교 검증은 필수
+- 데이터 팀이 모델을 자주 바꿈 → 매번 백엔드 배포가 병목
+
+### JVM 안에서 돌릴 때 놓치기 쉬운 것
+- ONNX Runtime은 native 메모리를 써서 `-Xmx`에 안 잡힌다. 파드 memory limit = 힙 + 모델 + 여유. 안 그러면 OOMKilled
+- `intraOpNumThreads`를 안 정하면 요청 처리 스레드와 CPU를 두고 경쟁한다
+- 학습 쪽에서 받은 테스트 입력·기대 출력을 백엔드 테스트에 넣는다. 이게 데이터 계약 역할
+- 백엔드로 치면 : 다운스트림 서비스를 부를지, 그 로직을 라이브러리로 받아 jar 안에 넣을지의 선택과 같다
+- ==? 우리가 쓸 모델은 위 판단 순서 1~3번 중 어디에 걸리나?==
+
+## 질문: `docker images`에 나오는 것들은 로컬에 있는 거야?
+- 그 도커 엔진의 디스크에 받아 둔 이미지 목록이다. 맥에서는 맥 파일시스템이 아니라 **colima VM 안의 디스크**
+	- Finder에는 안 보이고, `colima stop` 해도 남고, `colima delete` 하면 사라진다
+- `docker build`, `docker pull`로 생긴 이미지가 쌓인다. 레지스트리에 올리려면 `docker push`를 따로 해야 한다
+- kind 클러스터 노드는 이 목록을 못 본다. 노드 안의 containerd가 따로 보관해서 `kind load docker-image`가 필요하다
+- 두 가지 크기
+	- CONTENT SIZE : 압축된 크기. 레지스트리에 올리고 받을 때 크기
+	- DISK USAGE : 층을 풀어 놓은 크기. 같은 층을 쓰는 이미지끼리는 실제로 한 벌만 저장 → 실사용량은 `docker system df`
+- 백엔드로 치면 : Maven Central에서 받아 둔 `~/.m2` 로컬 캐시
+
+## 질문: requirements.in과 requirements.txt는 뭐가 달라?
+
+| | requirements.in | requirements.txt |
+| --- | --- | --- |
+| 누가 쓰나 | 사람이 직접 | `uv pip compile`이 생성 |
+| 내용 | 직접 쓰는 것만 (fastapi, uvicorn, pyjokes) | 따라 들어오는 것까지 전부 (21개) |
+| 버전 | 안 적거나 범위만 | `==0.168.0`처럼 고정 |
+| 용도 | 무엇이 필요한가 | 정확히 무엇을 설치하나 (Docker, `uv pip sync`) |
+
+- 패키지를 더할 때는 `.in`을 고치고 `uv pip compile requirements.in -o requirements.txt`를 다시 돌린다. `.txt`를 손으로 고치면 다음 compile 때 덮어써진다
+- `.txt`의 `# via fastapi` 주석 : 그 패키지를 누가 끌고 왔는지
+- lock 파일은 파이썬 버전에 묶인다. 3.12로 compile한 numpy 2.5를 3.11 이미지에 설치하려다 실패한 게 그 예
+- 백엔드로 치면 : `.in`은 `build.gradle`의 dependencies 블록, `.txt`는 lock 파일
+
 ## 참고 자료
 - [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html)
 - [컨테이너 이미지 층 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/image-layers.html) : 층 공유·층 순서·콜드 스타트를 그림과 시뮬레이션으로
