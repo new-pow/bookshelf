@@ -669,6 +669,21 @@ print(study.best_params)
 - 백엔드로 치면 : JVM 서비스의 콜드 스타트와 같은 문제를 더 크게 겪는 것. fat jar → 층 나누기(Jib), Spring 컨텍스트 로딩 → 모델 로딩, JIT 웜업 → 준비 추론, 최소 인스턴스 유지. 가중치를 밖으로 빼는 건 정적 파일을 jar에서 빼서 CDN에 두는 것과 비슷하다
 - ==? 모델 가중치를 이미지에 구울까, 밖에서 받을까? "이미지 하나 = 배포 단위 하나"의 재현성과 모델 교체 속도 사이에서 우리는 어느 쪽?==
 
+## 질문: 컨테이너의 베이스 코드들은 어디에 저장돼? Docker Hub에 있는 거야?
+- 한 줄 답 : 원본은 **레지스트리**(공개 베이스는 Docker Hub, 회사 이미지는 ECR 같은 사내 레지스트리). 돌 때는 **노드 디스크에 받아 둔 사본**을 쓰고, 컨테이너는 그 읽기 전용 층을 **가리키기만** 한다
+
+| 위치 | 무엇이 | 특징 |
+| --- | --- | --- |
+| 레지스트리 | 압축된 층(blob) + 목록(manifest) | 지문이 곧 파일 이름. 받을 때만 부른다. 뒤쪽은 보통 S3 같은 오브젝트 스토리지 |
+| 노드 디스크 | `/var/lib/containerd/…`(Docker는 `/var/lib/docker/overlay2/`)에 압축본과 푼 폴더 | 노드마다 따로. 디스크가 차면 kubelet이 안 쓰는 이미지부터 지운다 |
+| 컨테이너 | overlayfs로 층을 겹쳐 보여 줌 | 읽기 전용 층은 공유, 쓰기 층만 컨테이너별 |
+
+- 컨테이너가 파일을 고치면 쓰기 층에 복사해서 고친다(copy-on-write). 컨테이너를 지우면 쓰기 층도 사라진다 → 남길 데이터는 볼륨·S3에
+- 운영에서 Docker Hub를 직접 쓰면 받기 횟수 제한에 걸릴 수 있다 → 사내 레지스트리에 복사해 두거나 중간 캐시(pull-through cache)
+- 맥의 Docker Desktop은 이 모든 게 리눅스 VM의 디스크 파일 하나 안에 있다
+- 확인 : `docker history <이미지>`, `docker image inspect`(RootFS.Layers), `docker inspect <컨테이너>`(GraphDriver.Data의 LowerDir·UpperDir), `docker system df`
+- 백엔드로 치면 : 레지스트리는 Maven Central·사내 Nexus, 노드 디스크는 `~/.m2` 로컬 캐시. 빌드할 때 Maven Central을 매번 부르지 않듯, 컨테이너도 돌 때는 Docker Hub를 안 부른다
+
 ## 참고 자료
 - [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://claude.ai/artifact/B3tdiwZTz8jox9oQBoW4B9)
 - [컨테이너 이미지 층 한눈에](https://claude.ai/artifact/UQoTbHERyYpy9uM6pEJQaC) : 층 공유·층 순서·콜드 스타트를 그림과 시뮬레이션으로
