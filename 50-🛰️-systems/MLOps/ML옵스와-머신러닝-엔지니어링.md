@@ -684,6 +684,22 @@ print(study.best_params)
 - 확인 : `docker history <이미지>`, `docker image inspect`(RootFS.Layers), `docker inspect <컨테이너>`(GraphDriver.Data의 LowerDir·UpperDir), `docker system df`
 - 백엔드로 치면 : 레지스트리는 Maven Central·사내 Nexus, 노드 디스크는 `~/.m2` 로컬 캐시. 빌드할 때 Maven Central을 매번 부르지 않듯, 컨테이너도 돌 때는 Docker Hub를 안 부른다
 
+## 질문: 그럼 노드에 미리 받아 두면 컨테이너 띄우기가 훨씬 가벼워져?
+- 한 줄 답 : 네. 받기는 **노드당 한 번**이고, 그 뒤로는 얇은 쓰기 층 + 프로세스 시작만 한다. 다만 **import와 모델 로딩은 컨테이너마다 다시** 한다
+
+| 일 | 처음 뜨는 컨테이너 | 같은 노드의 두 번째부터 |
+| --- | --- | --- |
+| 이미지 받기·풀기 | 함 (수 GB) | 건너뜀 |
+| 쓰기 층 + 층 겹치기 | 함 (가벼움) | 함 (가벼움) |
+| 파이썬 시작, import | 함 | 함 |
+| 모델을 메모리·GPU에 올리기 | 함 | **여전히 함** (컨테이너마다 따로 차지) |
+
+- 받기 비용은 **노드 단위**, 앱 준비 비용은 **컨테이너 단위**로 나눠서 생각한다
+	- 노드 단위 비용 → 미리 받아 두기(노드 이미지, DaemonSet)로 트래픽이 오기 전으로 옮긴다
+	- 컨테이너 단위 비용 → 따뜻한 파드를 남겨 두는 것으로 피한다
+	- 대가 : 노드마다 디스크를 수 GB씩 차지한다
+- 백엔드로 치면 : 서버에 jar가 이미 있으면 인스턴스를 하나 더 띄울 때 다시 받지 않지만, JVM 시작과 Spring 컨텍스트 로딩은 인스턴스마다 따로 한다
+
 ## 참고 자료
 - [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://claude.ai/artifact/B3tdiwZTz8jox9oQBoW4B9)
 - [컨테이너 이미지 층 한눈에](https://claude.ai/artifact/UQoTbHERyYpy9uM6pEJQaC) : 층 공유·층 순서·콜드 스타트를 그림과 시뮬레이션으로
