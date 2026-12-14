@@ -757,6 +757,59 @@ print(study.best_params)
 - lock 파일은 파이썬 버전에 묶인다. 3.12로 compile한 numpy 2.5를 3.11 이미지에 설치하려다 실패한 게 그 예
 - 백엔드로 치면 : `.in`은 `build.gradle`의 dependencies 블록, `.txt`는 lock 파일
 
+## 질문: `docker run -it`의 -i, -t는 각각 무슨 뜻이야?
+- 책 문장 : "-it 플래그는 도커가 컨테이너의 stdin에 연결된 의사 TTY를 할당하도록 지시" → 사실 두 플래그를 합친 것
+
+| 플래그 | 하는 일 | 없으면 |
+| --- | --- | --- |
+| `-i` (`--interactive`) | 내 키보드 입력(stdin)을 컨테이너 프로세스의 stdin에 계속 이어 준다 | stdin이 닫혀서 입력을 기다리는 프로그램이 바로 끝난다 |
+| `-t` (`--tty`) | 가짜 터미널(pseudo-TTY)을 붙인다. 프로그램이 "사람이 앉아 있다"고 판단 | 프롬프트, 색, 줄 편집, 바로바로 출력, Ctrl+C → 시그널 변환이 없다 |
+
+| 조합 | 쓰임 |
+| --- | --- |
+| 없음 | 서버처럼 혼자 도는 프로세스 (우리 FastAPI) |
+| `-i`만 | 파이프 입력 : `echo hi \| docker run -i python:3.12-slim cat` |
+| `-it` | 컨테이너 안에서 셸 쓰기 : `docker run -it --rm --entrypoint bash hello-joker:v1` |
+
+- 함정 : `ENTRYPOINT`가 있으면 `docker run -it 이미지 bash`의 `bash`는 엔트리포인트의 **인자**로 넘어간다. 실제로 셸 대신 uvicorn이 떴다 → 셸이 필요하면 `--entrypoint bash`
+- 같은 실행 로그의 `Started server process [7]` : uvicorn이 PID 1이 아니다. PID 1은 `entrypoint.sh`를 돌린 bash → `exec`가 없어서 Ctrl+C·SIGTERM이 uvicorn에 안 간다
+- 백엔드로 치면 : `-it` 없이 = `nohup java -jar &`, `-it` = 서버에 SSH로 들어가 셸 쓰기. 쿠버네티스에서는 `kubectl exec -it <pod> -- bash`
+
+## 질문: 서버가 떴는데 왜 curl이 안 돼? 포트는 왜 안 열렸어?
+- `docker run -it --rm hello-joker:v1`로 띄우고 맥에서 `curl localhost:8083` → exit code 7 (연결 실패)
+- 포트는 **컨테이너 안에서는 열려 있다**. 바깥(맥)으로 이어지는 길을 안 뚫었을 뿐
+
+```mermaid
+flowchart LR
+  subgraph MAC["맥"]
+    C["curl localhost:8083"]
+  end
+  subgraph VM["colima VM (도커 호스트)"]
+    H["VM :8083"]
+    subgraph BR["docker0 브리지 172.17.0.1"]
+      subgraph CT["컨테이너 network namespace 172.17.0.2"]
+        U["uvicorn :8083"]
+      end
+    end
+  end
+  C -- "① colima 포트 포워딩" --> H
+  H -- "② iptables NAT (-p 8083:8083 이 만듦)" --> U
+```
+
+- `-p` 없이 띄우면 ①②가 둘 다 없다. 컨테이너는 자기만의 network namespace(자기 localhost, IP, 포트 공간)를 가져서 안쪽 8083과 호스트 8083은 이름만 같은 다른 포트
+- 도커가 기본으로 아무것도 안 여는 이유
+	- 보안 : 이미지가 무슨 포트를 여는지 다 알 수 없으니 명시한 것만
+	- 포트 충돌 : 같은 이미지 3개는 안에서 모두 8083 → 밖에서는 `-p 8081:8083`, `-p 8082:8083`
+	- 명시성 : 공개 여부는 띄우는 사람이 정한다
+- `-p 호스트포트:컨테이너포트` → 도커가 VM에 iptables NAT 규칙을 만들고(②), colima가 그 포트를 맥 localhost로 넘긴다(①)
+- `EXPOSE 8083`은 메모. 실제로 열지 않는다. `docker run -P`(대문자)가 EXPOSE 포트를 임의 호스트 포트에 자동 연결할 때만 쓰인다
+
+| 도커 | 쿠버네티스 | 백엔드로 치면 |
+| --- | --- | --- |
+| 앱이 컨테이너 안에서 포트 열기 | 같음 | EC2 안에서 서버가 8080 열고 대기 |
+| `EXPOSE` | `containerPort` (거의 표시용) | README의 "8080 씀" |
+| `-p 8083:8083` | Service, 로컬 확인은 `kubectl port-forward` | 보안 그룹 인바운드 + LB 타겟 |
+
 ## 참고 자료
 - [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html)
 - [컨테이너 이미지 층 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/image-layers.html) : 층 공유·층 순서·콜드 스타트를 그림과 시뮬레이션으로
