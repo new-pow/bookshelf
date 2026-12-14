@@ -494,3 +494,9 @@ print(study.best_params)
 
 ## 참고 자료
 - [2장 ML옵스란 무엇인가](https://claude.ai/artifact/8VkkJnm8EURyg2yHxrSRkx)
+
+# 3장. 쿠버네티스 위에서 애플리케이션 구축하기
+## 요약
+
+## 느낀 점
+
