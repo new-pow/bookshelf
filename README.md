@@ -12,9 +12,9 @@ _132 TILs and counting..._
 
 ## 3 most recent TILs
 
-- [쿠버네티스가 하는 일](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kubernetes/kubernetes-start/Week1.md) - 2026-12-17
-- [Pod 실습](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kubernetes/kubernetes-start/Week2.md) - 2026-12-17
-- [견고한 결제 시스템 만들기](50-%F0%9F%9B%B0%EF%B8%8F-systems/Payment/Payment-system.md) - 2026-12-17
+- [👩🏻‍💻 MySQL에서 `Process`의 의미](50-%F0%9F%9B%B0%EF%B8%8F-systems/Database/MySQL%EC%97%90%EC%84%9C-Process%EC%9D%98-%EC%9D%98%EB%AF%B8.md) - 2026-12-17
+- [📖 8. 인덱스](50-%F0%9F%9B%B0%EF%B8%8F-systems/Database/real-mysql/real-mysql_8-%EC%9D%B8%EB%8D%B1%EC%8A%A4.md) - 2026-12-17
+- [📖 5. 트랜잭션과 잠금](50-%F0%9F%9B%B0%EF%B8%8F-systems/Database/real-mysql/real-mysql_5-%ED%8A%B8%EB%9E%9C%EC%9E%AD%EC%85%98%EA%B3%BC-%EC%9E%A0%EA%B8%88.md) - 2026-12-17
 
 
 ## Categories
