@@ -12,9 +12,9 @@ _132 TILs and counting..._
 
 ## 3 most recent TILs
 
-- [📕 ML옵스와 머신러닝 엔지니어링](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/ML%EC%98%B5%EC%8A%A4%EC%99%80-%EB%A8%B8%EC%8B%A0%EB%9F%AC%EB%8B%9D-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md) - 2026-12-16
-- [🧪 MLOps 실습 로그](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/practice/%EC%8B%A4%EC%8A%B5-%EB%A1%9C%EA%B7%B8.md) - 2026-12-16
-- [bookshelf](CLAUDE.md) - 2026-12-14
+- [📕 도메인 주도 개발 시작하기](20-%F0%9F%8F%97%EF%B8%8F-architecture/DDD/%EB%8F%84%EB%A9%94%EC%9D%B8-%EC%A3%BC%EB%8F%84-%EA%B0%9C%EB%B0%9C-%EC%8B%9C%EC%9E%91%ED%95%98%EA%B8%B0.md) - 2026-12-17
+- [🤔 도메인 주도 설계의 사실과 오해](20-%F0%9F%8F%97%EF%B8%8F-architecture/DDD/Facts-and-Misconceptions-of-Domain-Driven-Design.md) - 2026-12-17
+- [싱글톤](30-%F0%9F%92%BB-languages/Kotlin/design-pattern/chapter2-3.md) - 2026-12-17
 
 
 ## Categories
