@@ -366,3 +366,14 @@ dist
 # smart-env (local env/cache; do not commit)
 .smart-env/
 *.ajson
+
+# 에디터·플러그인 캐시
+.smart-env/
+.vscode/
+.claude/settings.local.json
+
+# 빌드 결과물
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+.venv*/
+30-💻-languages/C/cpp/chapter2/code/example1
