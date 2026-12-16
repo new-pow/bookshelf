@@ -12,9 +12,9 @@ _132 TILs and counting..._
 
 ## 3 most recent TILs
 
-- [240929 ot](80-%F0%9F%93%88-career/Attendent/geultto-10/240929-ot.md) - 2026-12-17
-- [애플리케이션 배포를 위한 고급 설정](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kubernetes/getting-started-with-docker-kubernetes/chapter11.md) - 2026-12-17
-- [싱글톤](30-%F0%9F%92%BB-languages/Kotlin/design-pattern/chapter2-3.md) - 2026-12-17
+- [쿠버네티스가 하는 일](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kubernetes/kubernetes-start/Week1.md) - 2026-12-17
+- [Pod 실습](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kubernetes/kubernetes-start/Week2.md) - 2026-12-17
+- [견고한 결제 시스템 만들기](50-%F0%9F%9B%B0%EF%B8%8F-systems/Payment/Payment-system.md) - 2026-12-17
 
 
 ## Categories
