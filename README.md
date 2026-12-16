@@ -12,7 +12,7 @@ _131 TILs and counting..._
 
 ## 3 most recent TILs
 
-- [📕 ML옵스와 머신러닝 엔지니어링](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/ML%EC%98%B5%EC%8A%A4%EC%99%80-%EB%A8%B8%EC%8B%A0%EB%9F%AC%EB%8B%9D-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md) - 2026-12-14
+- [📕 ML옵스와 머신러닝 엔지니어링](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/ML%EC%98%B5%EC%8A%A4%EC%99%80-%EB%A8%B8%EC%8B%A0%EB%9F%AC%EB%8B%9D-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md) - 2026-12-16
 - [bookshelf](CLAUDE.md) - 2026-12-14
 - [맥에서 컨테이너 실습할 때 VM(colima)이 필요한 이유](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/practice/%EB%A7%A5%EC%97%90%EC%84%9C-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88-%EC%8B%A4%EC%8A%B5-%ED%99%98%EA%B2%BD.md) - 2026-12-14
 
