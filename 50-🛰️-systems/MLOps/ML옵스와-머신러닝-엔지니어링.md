@@ -1109,5 +1109,6 @@ spec:
 - ==? 모델 서버를 `replicas: 1`로 띄우면 장애 때 모델 로딩 시간만큼 끊긴다. GPU가 비싸서 2개를 못 띄운다면 무엇으로 메울까? (CPU 폴백, 캐시된 예측, 규칙 기반 응답)==
 
 ## 참고 자료
+- [3장 실습 로그](practice/실습-로그.md)
 - [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html)
 - [컨테이너 이미지 층 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/image-layers.html) : 층 공유·층 순서·콜드 스타트를 그림과 시뮬레이션으로

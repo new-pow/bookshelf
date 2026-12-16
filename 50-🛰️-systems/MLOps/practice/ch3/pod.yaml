@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello-joker
+  labels:
+    app: hello-joker
+spec:
+  containers:
+    - name: hello-joker
+  image: newpow/hello-joker:v2
+  ports:
+    - containerPort: 8083
