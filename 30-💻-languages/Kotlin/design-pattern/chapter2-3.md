@@ -27,7 +27,12 @@ tags: [language, kotlin]
 	- 같은 시그니처 생성자를 정의하여 추상화할 수 있다.
 	- `Kclass` 맵으로 팩토리 라우팅 구현 가능
 - 모든 Kfunction 마지막은 `out` 타입임
-![[Pasted image 20240711222323.png]]
+```kotlin
+val router: HashMap<KClass<out Test>, KFunction2<Int, Int, out Test>> = hashMapOf(
+    Test1::class to ::Test1,
+    Test2::class to ::Test2
+)
+```
 - 정적 팩토리 메서드
 	- 거의 필수
 	- 코틀린 생성자는 일반 함수에 비해 2가지 제약 조건이 있다
@@ -55,7 +60,44 @@ tags: [language, kotlin]
 - `value class` 실체가 될타입으로 바꿔줌
 - DLS 객체
 	- 컴파일된 코드 보면 타입이 아예 없어짐
-![[Pasted image 20240711225244.png]]
+```kotlin
+class Mail private constructor() {
+    var to: ArrayList<String>? = null
+    var title: String = ""
+    var content: String = ""
+    var attachment: ArrayList<String>? = null
+}
+
+@JvmInline value class Set(@PublishedApi internal val mail: Mail) {
+    inline fun to(to: String, vararg others: String) = (mail.to ?: arrayListOf<String>().also { mail.to = it }).run {
+        add(to)
+        addAll(others)
+    }
+    inline fun title(title: String) {
+        if (title.isBlank()) throw IllegalArgumentException("title is blank")
+        mail.title = title
+    }
+    inline fun content(content: String) {
+        if (content.isBlank()) throw IllegalArgumentException("content is blank")
+        mail.content = content
+    }
+    inline fun file(file: String, vararg others: String) {
+        (mail.file ?: arrayListOf<String>().also { mail.file = it }).run {
+            add(file)
+            addAll(others)
+        }
+    }
+    inline fun s3(bucket: String, key: String) = file("s3://$bucket/$key")
+    inline fun googleDrive(fileId: String) = file("googledrive://$fileId")
+}
+
+@JvmInline value class Get(@PublishedApi internal val mail: Mail) {
+    inline val to: List<String> get() = mail.to ?: listOf()
+    inline val title: String get() = mail.title
+    inline val content: String get() = mail.content
+    inline val file: List<String> get() = mail.file ?: listOf()
+}
+```
 
 # 데코레이터 ✨
 - 기능을 추상화하여 인터페이스를 생성함
@@ -78,5 +120,11 @@ tags: [language, kotlin]
 - 코틀린은 인터페이스 위임으로 간단히 해결됨
 	- 어셈블인 애들은 브릿지가 가능함.
 	- 소유권에 대한 문제임
-![[Pasted image 20240711232147.png]]
+```kotlin
+class StormTrooper(weapone: Weapone, leg: Leg) : Weapone by weapone, Leg by leg
+
+val stormTrooper = StormTrooper(k3, AthleticLeg(5, 2))
+stormTrooper.attack()
+stormTrooper.move()
+```
 
