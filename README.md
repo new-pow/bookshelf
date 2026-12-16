@@ -12,8 +12,8 @@ _132 TILs and counting..._
 
 ## 3 most recent TILs
 
-- [📕 도메인 주도 개발 시작하기](20-%F0%9F%8F%97%EF%B8%8F-architecture/DDD/%EB%8F%84%EB%A9%94%EC%9D%B8-%EC%A3%BC%EB%8F%84-%EA%B0%9C%EB%B0%9C-%EC%8B%9C%EC%9E%91%ED%95%98%EA%B8%B0.md) - 2026-12-17
-- [🤔 도메인 주도 설계의 사실과 오해](20-%F0%9F%8F%97%EF%B8%8F-architecture/DDD/Facts-and-Misconceptions-of-Domain-Driven-Design.md) - 2026-12-17
+- [240929 ot](80-%F0%9F%93%88-career/Attendent/geultto-10/240929-ot.md) - 2026-12-17
+- [애플리케이션 배포를 위한 고급 설정](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kubernetes/getting-started-with-docker-kubernetes/chapter11.md) - 2026-12-17
 - [싱글톤](30-%F0%9F%92%BB-languages/Kotlin/design-pattern/chapter2-3.md) - 2026-12-17
 
 
