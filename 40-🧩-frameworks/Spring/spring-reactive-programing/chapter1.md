@@ -10,7 +10,16 @@ tags: [framework, spring]
 
 ## 1.2 리액티브 선언문으로 리액티브 시스템 이해하기
 - 리액티브 선언문 The Reactive Manifesto
-![](https://i.imgur.com/yTiCtqw.png)
+
+```mermaid
+flowchart BT
+    msg["메시지 구동 (방법)"] --> res["유연성 (형태)"]
+    msg --> ela["탄력성 (형태)"]
+    msg --> rsp["응답성 (값)<br/>유지보수 가능한 · 확장 가능"]
+    res <--> ela
+    res --> rsp
+    ela --> rsp
+```
 
 - Means 수단
 	- 비동기 메시지 기반

@@ -51,7 +51,16 @@ tags: [systems, distributed-systems, recommender-systems]
 - 평점이 높은 제품 추천
 ### 정확도 측정
 - 추천 시스템의 성능은 **정확성**
-![](https://i.imgur.com/dFXFUnv.png)
+
+```mermaid
+flowchart TD
+    D["데이터"] --> T["훈련 데이터"]
+    D --> S["테스트 데이터"]
+```
+
+$$
+\text{RMSE} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2}
+$$
 
 - RMSE
 	- (실제값에서 예측값을 빼고 제곱한 것의 합 / 데이터 셋으로 나눔) 루트

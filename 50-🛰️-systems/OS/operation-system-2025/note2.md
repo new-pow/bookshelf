@@ -65,7 +65,35 @@ tags: [systems, os]
 		- 자식 프로세스는 pid 가 0으로 반환된다.
 - `exec()`
 	- 자식 프로세스는 부목 프로세스와는 다른 프로그램을 실행
-![](https://i.imgur.com/FQ2b0AI.png)
+
+```mermaid
+flowchart LR
+    subgraph L["자식 프로세스"]
+        direction TB
+        subgraph LM["메모리 구조"]
+            LC["pid=fork();<br>if(pid==0)<br>exec(prg2);<br>⋮"]
+            LD["데이터 영역"]
+        end
+        subgraph LP["PCB"]
+            LPID["PID = 25"]
+            LPC["PC"]
+        end
+        LPC -->|가리킴| LC
+    end
+    subgraph R["자식 프로세스"]
+        direction TB
+        subgraph RM["메모리 구조"]
+            RC["int a;<br>⋮"]
+            RD["데이터 영역"]
+        end
+        subgraph RP["PCB"]
+            RPID["PID = 25"]
+            RPC["PC"]
+        end
+        RPC -->|가리킴| RC
+    end
+    L ==> R
+```
 
 - windows : `createProcess()`
 	- 자식 프로세스는 새로운 프로그램으로 생성됨
@@ -84,7 +112,25 @@ tags: [systems, os]
 - 하나의 프로그램을 실행하기 위한 기본적인 단위
 - 디스패칭의 단위
 - PC를 각각 가지고 있다.
-![](https://i.imgur.com/Mvcdvpp.png)
+
+```mermaid
+flowchart TB
+    subgraph P["프로세스"]
+        subgraph M["메모리 구조"]
+            CODE["코드 영역"]
+            DATA["정적 데이터 영역<br>힙 영역"]
+        end
+        PCB["PCB"]
+        subgraph T1["쓰레드"]
+            PC1["PC"]
+        end
+        subgraph T2["쓰레드"]
+            PC2["PC"]
+        end
+        PC1 --> CODE
+        PC2 --> CODE
+    end
+```
 
 ## 스레드와 프로세스
 - 스레드는 실행에 필요한 최소한의 정보만 가짐

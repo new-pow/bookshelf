@@ -6,7 +6,7 @@ tags: [testing]
 
 사례 중심으로 배우는 실전 소프트웨어 테스트 가이드
 
-![](https://i.imgur.com/UdWFwWu.png)
+![이펙티브 소프트웨어 테스팅 표지](assets/UdWFwWu.jpg)
 
 ---
 # 개요

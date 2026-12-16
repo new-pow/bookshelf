@@ -106,7 +106,23 @@ note: This error originates from a subprocess, and is likely not a problem with 
 	- MF 기반 사용자의 특정 아이템에 대한 평가여부를 이진값으로 암묵적 평가까지 추가된 모델
 
 ## 유사도 지표 종류
-![](https://i.imgur.com/b0KE3ti.png)
+
+$$
+\text{msd}(u, v) = \frac{1}{|I_{uv}|} \cdot \sum_{i \in I_{uv}} (r_{ui} - r_{vi})^2
+$$
+
+$$
+\text{cosine\_sim}(u, v) = \frac{\sum_{i \in I_{uv}} r_{ui} \cdot r_{vi}}{\sqrt{\sum_{i \in I_{uv}} r_{ui}^2} \cdot \sqrt{\sum_{i \in I_{uv}} r_{vi}^2}}
+$$
+
+$$
+\text{pearson\_sim}(u, v) = \frac{\sum_{i \in I_{uv}} (r_{ui} - \mu_u) \cdot (r_{vi} - \mu_v)}{\sqrt{\sum_{i \in I_{uv}} (r_{ui} - \mu_u)^2} \cdot \sqrt{\sum_{i \in I_{uv}} (r_{vi} - \mu_v)^2}}
+$$
+
+$$
+\text{pearson\_baseline\_sim}(u, v) = \frac{\sum_{i \in I_{uv}} (r_{ui} - b_{ui}) \cdot (r_{vi} - b_{vi})}{\sqrt{\sum_{i \in I_{uv}} (r_{ui} - b_{ui})^2} \cdot \sqrt{\sum_{i \in I_{uv}} (r_{vi} - b_{vi})^2}}
+$$
+
 - msd
 	- 기본
 - cosine sim

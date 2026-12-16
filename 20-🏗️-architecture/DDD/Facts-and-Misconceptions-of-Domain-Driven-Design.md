@@ -457,7 +457,27 @@ flowchart LR
         e2 --> v4["Value Object"]
     end
 ```
-![](https://i.imgur.com/NC8528R.png)
+
+루트는 애그리게이트 전체의 불변식을 보장
+
+- 판매 중인 Menu에는 OptionGroup이 한 개 이상 존재해야 한다
+- 판매 중인 Menu에는 가격이 0원 이상인 Option이 한 개 이상 존재해야 한다
+- 판매 중인 Menu에는 필수 OptionGroup이 한 개 이상 존재해야 한다
+- 판매 중인 Menu에는 필수 OptionGroup이 세 개 이하로 존재해야 한다
+- Menu 안에서 OptionGroup의 이름은 중복되지 말아야 한다
+- OptionGroup에는 Option이 한 개 이상 존재해야 한다
+
+```mermaid
+flowchart LR
+    subgraph menuAgg["Menu"]
+        menu["메뉴<br/>이름 · 설명 · 판매여부"] -->|"1 : *"| og["옵션그룹<br/>이름 · 필수여부"]
+        og -->|"1 : *"| opt["옵션<br/>이름 · 가격"]
+    end
+    subgraph shopAgg["Shop"]
+        shop["가게<br/>가게이름 · 최소주문금액 · 요일별 업무시간"]
+    end
+    menu ---|"* : 1"| shop
+```
 
 - 불변식으로 aggregate 만들기
 - 루트 정하기
@@ -479,7 +499,26 @@ flowchart LR
 ## 애그리게이트 구현하기
 - 애그리게이트 루트 베이스 클래스
 	- 가급적이면 lazy loading을 하지 말자.
-![](https://i.imgur.com/1TvWnuO.png)
+
+Menu와 Shop Aggregate
+
+```java
+public abstract class AggregateRoot<T extends DomainEntity<T, TID>, TID> extends DomainEntity<T, TID> {
+
+}
+```
+
+```mermaid
+flowchart LR
+    subgraph inner["애그리게이트 내부는 객체 참조"]
+        menu["«aggregate root»<br/>Menu<br/>id · shopId"] -->|"1 : *"| og["«entity»<br/>OptionGroup<br/>id · name"]
+        og -->|"1 : *"| opt["«value»<br/>Option<br/>Name · price"]
+    end
+    subgraph outer["애그리게이트 외부는 ID로 참조"]
+        shop["«aggregate root»<br/>Shop<br/>id · shopId"] -->|"1 : *"| oh["«entity»<br/>OperationHours"]
+    end
+```
+
 - validation을 aggregate 내부에서 모두 하기 때문에 굉장히 더러워짐.
 	- 그래서 잘 뜯어내야한다. (리팩토링)
 	- 필요하면 내부 entity에 명령을 요청함.
@@ -492,10 +531,19 @@ flowchart LR
 	- 무언가 entity, vo를 구현하기로 적용하였다면 일관성있게 적용해야한다. (헷갈림...)
 - 값 객체 컬렉션 데이터베이스 매핑
 	- 1:N 일때는 무조건 다른 데이터 테이블로 분리해야함.
-	- ![](https://i.imgur.com/xNEqRwM.png)
 	- PK를 모두 묶어서 해야함.
+
+```mermaid
+flowchart LR
+    subgraph obj["객체"]
+        og["«entity»<br/>OptionGroup<br/>name"] -->|"1 : *"| op["«value»<br/>Option<br/>name · price"]
+    end
+    subgraph tbl["테이블"]
+        t1["OPTION_GROUP<br/>ID(PK)<br/>MENU_ID(FK)<br/>NAME<br/>MANDATORY"] ---|"1 : 0..*"| t2["OPTION<br/>OPTION_GRUP_ID(PK, FK)<br/>NAME(PK)<br/>PRICE(PK)"]
+    end
+```
+
 - orm 예시
-	- ![](https://i.imgur.com/nEO2fgK.png)
 	- (위) JPA entity와 DDD entity를 같게 구현한 예시
 	- 침투적인지 구분할때?
 		- 단위 테스트를 할 수 있다면 침투적이지 않다고 봐야함.
@@ -505,22 +553,221 @@ flowchart LR
 		- 선호의 영역임.
 		- 만약 여러 조직이 하나의 DB를 쓴다면 원하는 모델을 만들 수 없으므로 아래와 같이 구현하기도 함.
 
+ORM(JPA) 엔티티로 DDD 엔티티 구현 가능
+
+```java
+@Entity
+@Table(name = "MENUS")
+@Getter
+public class Menu extends AggregateRoot<Menu, MenuId> {
+  @Id
+  @GeneratedValue(strategy = IDENTITY)
+  @JavaType(MenuIdJavaType.class)
+  private MenuId id;
+
+  @Column(name="SHOP_ID")
+  @JavaType(ShopIdJavaType.class)
+  private ShopId shopId;
+
+  @Column(name="MENU_NAME")
+  private String name;
+
+  @Column(name="MENU_DESCRIPTION")
+  private String description;
+
+  @Column(name="OPEN")
+  private boolean open;
+
+  @OneToMany(fetch = FetchType.EAGER)
+  @JoinColumn(name="MENU_ID")
+  private Set<OptionGroup> optionGroups = new HashSet<>();
+}
+```
+
+ORM(JPA) Entity와 DDD Entity: `MenuData`, `OptionGroupData`(JPA)를 `Menu`(DDD)로 매핑
+
+```java
+public class Menu extends AggregateRoot<Menu, MenuId> {
+  private MenuId id;
+  private ShopId shopId;
+  private String name;
+  private String description;
+  private boolean open;
+  private Set<OptionGroup> optionGroups = new HashSet<>();
+}
+```
+
+```java
+@Entity
+@Table(name = "MENUS")
+@Getter
+public class MenuData {
+  @Id
+  @GeneratedValue(strategy = IDENTITY)
+  private Long id;
+
+  // 나머지 @Column 필드는 슬라이드에서 OptionGroupData 카드에 가려져 있음
+}
+```
+
+```java
+@Entity
+@Table(name = "OPTION_GROUPS")
+@Getter
+public class OptionGroupData {
+  @Id
+  @GeneratedValue(strategy = IDENTITY)
+  private Long id;
+
+  @Column(name="NAME")
+  private String name;
+
+  @Column(name="MANDATORY")
+  private boolean mandatory;
+  ...
+}
+```
+
 ## 리포지토리 구현하기
 -  spring data JPA를 이용한 repository 구현
 - 만약 JPA에 의존하는 것이 싫다면?
 	- 인터페이스 생성 후, JPA repository 구현
 	- 근데 기술적인 메리트가 딱히 없는 거 같음.
-![](https://i.imgur.com/ujZ0sZ8.png)
+
+커스텀 Repository 구현
+
+```java
+public interface Repository<AR extends AggregateRoot<AR, ARID>, ARID> {
+  void add(AR root);
+  AR find(ARID id);
+  void remove(ARID id);
+  void remove(AR root);
+}
+```
+
+```java
+public abstract class BaseRepository<AR extends AggregateRoot<AR, ARID>, ARID,
+        R extends JpaRepository<AR, ARID>> implements Repository<AR , ARID> {
+    protected R repository;
+
+    public BaseRepository(R repository) {
+        this.repository = repository;
+    }
+
+    protected JpaRepository<AR, ARID> repository;
+
+    public BaseRepository(JpaRepository<AR, ARID> repository) {
+        this.repository = repository;
+    }
+
+    public void add(AR root) {
+        repository.save(root);
+    }
+
+    public AR find(ARID id) {
+        return repository.findById(id).orElse(null);
+    }
+
+    public void remove(ARID id) {
+        repository.deleteById(id);
+    }
+
+    public void remove(AR root) {
+        repository.delete(root);
+    }
+}
+```
 
 ## 팩토리와 서비스
 ### 팩토리
 -  어떤 객체나 전체 Aggregate를 생성하는 일이 복잡해 지거나 내부 구조를 너무 많이 드러내는 경우 캡슐화
 - 객체를 `new` 하는 것이 결합도가 가장 강하기 때문에 하나의 클래스에 몰빵하는 것이 유리함. -> 스프링 컨테이너, 팩토리...
 - 팩토리 사용하지 않을 경우
-	- ![](https://i.imgur.com/UyJw351.png)
-	- ![](https://i.imgur.com/O8UO1MN.png)
+
+Cart가 Order의 Factory인 경우
+
+```java
+public class Cart extends AggregateRoot<Cart, CartId> {
+  public Order placeOrder() {
+    return new Order(userId, shopId, toOrderLineItems());
+  }
+
+  private List<OrderLineItem> toOrderLineItems() {
+    return items.stream().map(CartLineItem::toOrderLineItem).collect(Collectors.toList());
+  }
+}
+
+public class CartLineItem extends DomainEntity<CartLineItem, CartLineItemId> {
+  OrderLineItem toOrderLineItem() {
+    return new OrderLineItem(menuId, menuName, menuCount, toOrderOptionGroups());
+  }
+
+  private List<OrderOptionGroup> toOrderOptionGroups() {
+    return groups.stream().map(CartOptionGroup::toOrderOptionGroup).collect(Collectors.toList());
+  }
+}
+
+public class CartOptionGroup extends DomainEntity<CartOptionGroup, CartOptionGroupId> {
+  OrderOptionGroup toOrderOptionGroup() {
+    return new OrderOptionGroup(name, toOrderOptions());
+  }
+
+  private List<OrderOption> toOrderOptions() {
+    return options.stream().map(CartOption::toOrderOption).collect(Collectors.toList());
+  }
+}
+
+public class CartOption extends ValueObject<CartOption> {
+  OrderOption toOrderOption() {
+    return new OrderOption(name, price);
+  }
+}
+```
+
+의존성 문제가 커진다면
+
+```mermaid
+flowchart TB
+    subgraph cartAgg["Cart 애그리게이트"]
+        direction LR
+        cart["«aggregate root»<br/>Cart<br/>id · userId · shopId"] -->|"1 : *"| cli["«entity»<br/>CartLineItem<br/>id · menuName · count · menuId"]
+        cli -->|"1 : *"| cog["«entity»<br/>CartOptionGroup<br/>name"]
+        cog -->|"1 : *"| co["«value»<br/>CartOption<br/>name · price"]
+    end
+    subgraph orderAgg["Order 애그리게이트"]
+        direction LR
+        order["«aggregate root»<br/>Order<br/>id · userId · shopId"] -->|"1 : *"| oli["«value»<br/>OrderLineItem<br/>menuName · count · menuId"]
+        oli -->|"1 : *"| oog["«entity»<br/>OrderOptionGroup<br/>name"]
+        oog -->|"1 : *"| oo["«value»<br/>OrderOption<br/>name · price"]
+    end
+    cart -.-> order
+    cli -.-> oli
+    cog -.-> oog
+    co -.-> oo
+```
+
 - 팩토리를 사용하여 의존성 관리
-	- ![](https://i.imgur.com/dz7RNXt.png)
+
+독립 FACTORY 추가
+
+```mermaid
+flowchart TB
+    subgraph cartAgg["Cart 애그리게이트"]
+        direction LR
+        cart["«aggregate root»<br/>Cart<br/>id · userId · shopId"] -->|"1 : *"| cli["«entity»<br/>CartLineItem<br/>id · menuName · count · menuId"]
+        cli -->|"1 : *"| cog["«entity»<br/>CartOptionGroup<br/>id · name"]
+        cog -->|"1 : *"| co["«value»<br/>CartOption<br/>name · price"]
+    end
+    factory["«factory»<br/>OrderFactory<br/>placeOrder() : Order"]
+    subgraph orderAgg["Order 애그리게이트"]
+        direction LR
+        order["«aggregate root»<br/>Order<br/>id · userId · shopId"] -->|"1 : *"| oli["«value»<br/>OrderLineItem<br/>menuName · count · menuId"]
+        oli -->|"1 : *"| oog["«entity»<br/>OrderOptionGroup<br/>id · name"]
+        oog -->|"1 : *"| oo["«value»<br/>OrderOption<br/>name · price"]
+    end
+    factory -.-> cart & cli & cog & co
+    factory -.-> order & oli & oog & oo
+```
 
 ### 서비스
 - 어떠한 객체에도 속하지 않는 연산
@@ -532,14 +779,75 @@ flowchart LR
 	- DB, 컴퓨터 환경 등 벤더를 제외하고 구현하는 것 = 도메인 로직
 - 애플리케이션 로직
 	- DB에서 뭔가 읽고, 업데이트하거나 메일을 보내거나... = 애플리케이션 로직
-![](https://i.imgur.com/c6qCb2i.png)
+
+레이어 아키텍처
+
+```mermaid
+flowchart TD
+    UI["User Interface"] --> APP["Application"]
+    UI --> DOM["Domain"]
+    UI --> INF["Infrastructure"]
+    APP --> DOM
+    APP --> INF
+    DOM --> INF
+```
+
 - DDD의 기본 도메인 로직 구현을 격리하는 것.
 	- 가끔 외부로 유출되는 경우가 있음. 로직이 누수...
 	- domain 서비스를 만들어서 위치하는 경우도 있음.
 	- validation, aggregate 상태 전환하고 싶을 때 도메인 서비스를 만들기도함.
 	- 계층간의 관계를 조율하고 싶은 경우...
 	- 하지만 강박관념을 가질 필요는 없음. 만약 좀 반복되면 그때 같이 수정하는 방법도 있음.
-	- ![](https://i.imgur.com/e23LWkN.png)
+
+도메인 서비스(Domain Service) 추출: 할인 수량 초과 여부 체크를 애플리케이션 서비스에서 `PromotionDomainService`로 옮긴다.
+
+```java
+public class PromotionApplicationService {
+  public Optional<BenefitDTO> offer(CartId cartId, PromotionId promotionId) {
+    Cart cart = cartRepository.find(cartId);
+    Promotion promotion = promotionRepository.find(promotionId);
+    PromotionLimit limit = promotionLimitRepository.find(promotionId);
+
+    // 할인 수량 초과 여부 체크
+    if (limit.isExceeded(promotionId)) {
+      return Optional.empty();
+    }
+
+    cart.apply(promotion);
+    ...
+  }
+}
+```
+
+도메인 로직 누수 방지
+
+```java
+public class PromotionApplicationService {
+  public Optional<BenefitDTO> offer(CartId cartId, PromotionId promotionId) {
+    Cart cart = cartRepository.find(cartId);
+    Promotion promotion = promotionRepository.find(promotionId);
+    PromotionLimit limit = promotionLimitRepository.find(promotionId);
+
+    promotionService.offer(cart, promotion, promotionLimit);
+
+    cart.apply(promotion);
+    ...
+  }
+}
+
+public class PromotionDomainService {
+  public void offer(Cart cart, Promotion promotion, PromotionLimit promotionLimit) {
+
+    // 할인 수량 초과 여부 체크
+    if (limit.isExceeded(promotionId)) {
+      return Optional.empty();
+    }
+
+    cart.apply(promotion);
+    ...
+  }
+}
+```
 
 ## 기타
 - 여러 애그리게이트를 수정해야 하는 경우
@@ -547,7 +855,24 @@ flowchart LR
 	- 배치 처리
 	- 혹은 다른 갱신 매커니즘
 - 도메인 이벤트
-	- ![](https://i.imgur.com/lAtYHhr.png)
+
+```mermaid
+flowchart LR
+    start(( )) -->|"order()"| order
+    subgraph orderAgg["Order 애그리게이트"]
+        order[":Order<br/>orderId = 1<br/>limitPrice = 150,000"]
+        li1[":OrderLineItem<br/>quantity = 1"]
+        li2[":OrderLineItem<br/>quantity = 2"]
+        li3[":OrderLineItem<br/>quantity = 1"]
+        order --- li1
+        order --- li2
+        order --- li3
+    end
+    orderAgg --> ev["도메인 이벤트<br/>:OrderPlaced<br/>orderId = 1<br/>customerId = 1"]
+    ev --> h["이벤트 처리기<br/>:OrderPlaceeHandler"]
+    h -->|orderedCount 증가| c[":Customer<br/>customerId = 1<br/>orderedCount = 1"]
+```
+
 - 우아한 객체지향
 	- https://www.youtube.com/watch?v=dJ5C4qRqAgA
 - spring data JDBC

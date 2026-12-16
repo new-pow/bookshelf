@@ -9,8 +9,40 @@ tags: [systems, distributed-systems, recommender-systems]
 - https://youtu.be/Cs09fzdJo5Y?si=lapprFYxlCCazW8F
 - 당근의 추천 시스템 아키텍처 예제를 엿볼 수 있음.
 - 어떤 후처리를 할지, 어떤 유저에게 추천할지 등을 참고할 수 있음.
-![](https://i.imgur.com/apIZhEv.png)
-![](https://i.imgur.com/Fe69V6r.png)
+
+```mermaid
+flowchart LR
+    Users --> Services --> RE
+    subgraph core[" "]
+        RE{{"Recommend Engine"}}
+        Nominators
+        Filters
+        Scorers
+        Aggregator
+    end
+    RE --> Nominators
+    RE --> Filters
+    RE --> Scorers
+    RE --> Aggregator
+    RE --> FP[("Feature Platform")]
+    RE --> EP["Experimentation Platform"]
+    RCS[("Remote Config Store")] --> RE
+    RE --> LP[["Log Pipeline"]]
+    LP --> BQ["Bigquery"]
+    MTP[["ML Training Pipeline"]] --> BQ
+    MTP -- "Push Models" --> Nominators
+    MTP -- "Push Models" --> Scorers
+```
+
+```mermaid
+flowchart TB
+    subgraph RE["Recommend Engine"]
+        direction TB
+        L1["Config Layer"] ~~~ L2["User Generation Layer"] ~~~ L3["Nomination Layer"] ~~~ L4["Annotation Layer"] ~~~ L5["Filter Layer"] ~~~ L6["Scoring Layer"] ~~~ L7["Aggregation Layer"]
+    end
+    style L1 fill:#c8621b,color:#fff
+```
+
 
 ### 후처리의 모든 것 (서빙전 필터링)
 - https://eda-ai-lab.tistory.com/612
@@ -66,7 +98,15 @@ tags: [systems, distributed-systems, recommender-systems]
 - 실습해보는 것이 많아 좋아보임
 - 아파치 스파크, AWS 까지 시스템 구축을 위한 다른 툴을 확인할 수 있을 거같음.
 - *전부 들어본 것이 아니라 그 외의 부분에 대해서는 알 수 없음*
-![](https://i.imgur.com/l3MnnLf.png)
+
+| 콘텐츠 기반 필터링 | 6개의 강의 • 31분 |
+| --- | --- |
+| 콘텐츠 기반 권장 사항 및 코사인 유사성 메트릭 (미리 보기) | 08:58 |
+| K-Nearest-Neighbors 및 콘텐츠 녹화 | 03:59 |
+| [활동] 콘텐츠 기반 영화 추천 제작 및 평가하기 | 05:23 |
+| 암시적 등급 사용에 대한 참고 사항 | 03:36 |
+| [활동] Bleeding edge alert! 미장센 추천 | 04:31 |
+| [연습] 콘텐츠 기반 권장 사항에 대해 자세히 알아보기 | 04:26 |
 
 
 ## [블로그] 추천 시스템 구현하기: 협업 필터링 알고리즘
@@ -108,8 +148,30 @@ tags: [systems, distributed-systems, recommender-systems]
 	- 추천 적용 방식
 		- 개인화 Personalization
 		- 비개인화 Non-Personalization
-![](https://i.imgur.com/9WF4nGL.png)
-![](https://i.imgur.com/m8JxBkY.png)
+
+```mermaid
+flowchart LR
+    R["추천"] --- D{"데이터"}
+    R --- A{"적용"}
+    D -- "User-Item Interactions (e.g. View, Buy, Cart)" --> CF["CF"]
+    D -- "Content (e.g. Customer reviews, Product Details)" --> CB["Content-based"]
+    CF --> H["Hybrid"]
+    CB --> H
+    CF -.- CS["Cold-Start Problem"]
+    A --> NP["Non-Personalization"]
+    A --> P["Personalization"]
+```
+
+- 추천 서비스 개발 및 적용 - 반복적인 작업
+
+```mermaid
+flowchart LR
+    R["요구 사항 정리"] --> D["데이터 준비"] --> M["추천 모델 개발"] --> X["배포 및 적용"]
+    M -- "새로운 Feature" --> D
+    X -- "A/B Test" --> M
+    X -- "새로운 요구 사항" --> R
+```
+
 - 클라우드를 이용하는 방법
 	- 기계 학습을 위해 **Amazon Personalize** 사용 가능
 		- 사용자의 인터액션을 기준으로 학습
@@ -117,11 +179,28 @@ tags: [systems, distributed-systems, recommender-systems]
 			- User 정보
 			- Items 메타 데이터
 			- (User-Item) Interaction 사용자의 Item에 대한 행동 로그 데이터
-![](https://i.imgur.com/i5LXtqn.png)
 			- 사용할 수 있는 레시피
 				- User personalization 개인화
 				- SIMS 비슷한 상품
 				- Personalized-rank 개인화된 랭킹
+
+```mermaid
+flowchart LR
+    IN["User events / interactions<br/>Item meta data (a.k.a catalog information - optional)<br/>User meta data (e.g. demographics - optional)"]
+    subgraph AP["Amazon Personalize"]
+        subgraph DSG["Data Set Group"]
+            subgraph DS["Data Sets"]
+                Users --> Interactions
+                Items --> Interactions
+            end
+        end
+        SOL["Solution (Recipes)<br/>Model selection, training, tunning and verification"]
+        CAM["Campaign<br/>Model hosting, and inference<br/>- GetRecommendations<br/>- GetPersonalizedRanking"]
+    end
+    IN --> DSG
+    DSG --> SOL --> CAM --> U(("사용자"))
+```
+
 - 좋은 추천이란?
 	- coverage
 	- relevance
@@ -129,10 +208,58 @@ tags: [systems, distributed-systems, recommender-systems]
 	- serendipity
 		- `Surprise`
 - 실시간으로 구축하는 방식
-![](https://i.imgur.com/ag8CMv3.png)
-![](https://i.imgur.com/a0wgn1P.png)
+
+```mermaid
+flowchart LR
+    U(("사용자<br/>visit, view, cart, buy")) --> WS["Web Server"]
+    WS --> U
+    WS --> API["Personalize Runtime API"]
+    API --> WS
+    WS --> DB[("DB<br/>Users / Items / Transactions (Interactions)")]
+    WS --> KDS[["Kinesis Data Streams"]]
+    KDS --> L(("Lambda"))
+    L -- "PutEvents" --> ET["Event Tracker"]
+    ET --> API
+    KDS --> KF["Kinesis Firehose"] --> S3[/"S3"\]
+    S3 --> SF["Step Functions"]
+    SF --> API
+```
+
+```mermaid
+flowchart RL
+    DB[("Users, Items, and Interactions")] --> DSG
+    subgraph AP["Amazon Personalize"]
+        ET["Events Tracker"] --> RTE[/"Real-Time Events"/]
+        RTE --> DSG
+        subgraph DSG["Data Set Group"]
+            subgraph DS["Data Sets"]
+                Users --> Interactions
+                Items --> Interactions
+            end
+        end
+        DSG --> SOL["Solution (Recipes)<br/>Model selection, training, tunning and verification"]
+        SOL --> CAM["Campaign<br/>Model hosting, and inference"]
+    end
+    U(("사용자")) --> ET
+    CAM --> U
+```
+
 - 배치하여 구축하는 방식
-![](https://i.imgur.com/DG7231V.png)
+
+```mermaid
+flowchart LR
+    U(("사용자<br/>visit, view, cart, buy")) --> WS["Web Server"]
+    WS --> U
+    WS --> GW["API GW"]
+    GW --> WS
+    GW --> L(("Lambda"))
+    L --> GW
+    DDB[("DynamoDB")] --> L
+    WS --> DB[("DB<br/>Users / Items / Transactions (Interactions)")]
+    WS --> KDS[["Kinesis Data Streams"]] --> KF["Kinesis Firehose"] --> S3a[/"S3"\]
+    S3a --> PBI["Personalize Batch Inference"] --> S3b[/"S3"\]
+    S3b --> Glue["Glue"] --> DDB
+```
 
 
 
@@ -152,12 +279,30 @@ tags: [systems, distributed-systems, recommender-systems]
 - Pixie 방식
 	- 데이터가 좋으면 효율성이 굉장히 좋음
 - 
-![](https://i.imgur.com/7DstDLp.png)
+
+- LINER 추천 시스템 v1.5 - MSA with Golang
+
+```mermaid
+flowchart LR
+    Query --> Retrieval
+    subgraph RS["Recommendation System"]
+        DB[("Database<br/>All items")] --> Retrieval
+        Retrieval -- "O(100) items" --> Ranking
+        Model[("Model")] --> Ranking
+        Logs[("Logs")] --> Learner --> Model
+    end
+    Ranking --> Items["Items<br/>Ranked O(10) items"]
+    UA["User Actions"] -.-> Logs
+    Items -.- UA
+    Query -.- UA
+```
+
+> 일반적으로 추천 시스템은 사용자 피처를 추출하고, 여러 Candidate Generator에 추천 목록을 요청하고, 랭킹 모델에 결과를 요청하고, ...
 
 - Outcome
 	- 
 - 추가적인 개선: 추천 시스템을 구축하자
-![](https://i.imgur.com/Q2pKKyY.png)
+![Recommender Systems, Not Just Recommender Models (Even Oldridge @NVIDIA AI): Retrieval, Filtering, Scoring, Ordering 단계별 온라인 추론과 오프라인 학습 구성. Retrieval은 DONE, 나머지는 TODO](assets/Q2pKKyY.jpg)
 - 필터링 : 이미 추천된 것은 다시 추천된건 filter out
 	- bloom filter 적용
 - 
@@ -177,17 +322,46 @@ tags: [systems, distributed-systems, recommender-systems]
 			- 사용자의 한 세션내에서 다음에 보여줄 컨텐츠를 추천해줌
 - 데이터 정의
 	- 유저 행동 로그 스키마 설계
-	- ![](https://i.imgur.com/xPRftbK.png)
+
+```python
+{
+    ...
+    'action_type': 'highlight',
+    'user_id': 4040441,
+    'resource_type': 'article',
+    'resource_id': 23411230,
+    'timestamp': 1684822402,
+    ...
+}
+```
 - 데이터 처리
 	- 실시간 스트리밍 파이프라인 구성
 		- batch-processing : 컴퓨터 리소스 적으로 더 효율적
 		- stream processing : 데이터가 발생하때마다 데이터를 처리해주기 때문에 실시간성이 강함
 	- Apache Beam 파이프라인
-![](https://i.imgur.com/WZDcpVB.png)
+
+```mermaid
+flowchart LR
+    A["로그 수집 API 서버"] --> B["Msg Queue (PubSub)"] --> C["Data Processing"] --> D["Data Warehouse (BigQuery)"]
+    C --> E["BigTable"]
+    subgraph beam["Apache Beam"]
+        B
+        C
+        D
+    end
+```
 
 - 데이터 활용
 	- Online Feature Store 구축
-![](https://i.imgur.com/Q8xd6Dg.png)
+
+```mermaid
+flowchart LR
+    subgraph OFS["Online Feature Store"]
+        BT["BigTable"] --> FR["Feature Read API"]
+    end
+    FR --> RSA["Recommender Serving API"] --> U(("사용자"))
+```
+
 - medleware `FeatureRead API` 를 구축
 
 ---
@@ -206,7 +380,7 @@ tags: [systems, distributed-systems, recommender-systems]
 - https://www.slideshare.net/slideshow/ss-113740836/113740836
 - Matrix Factorization
 - CF + CBF
-- ![](https://i.imgur.com/UlZIS83.png)
+- ![CF의 대표 기술인 Matrix Factorization: 8일치 피드백 로그(4.3M 유저 x 2.1M 곡, 388M non-zero)를 ALS로 40차원 유저/아이템 잠재 벡터로 분해](assets/UlZIS83.jpg)
 
 
 

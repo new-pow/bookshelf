@@ -11,7 +11,13 @@ tags: [systems, simulation]
 - 실시스템
 - 시뮬레이터
 - 모델
-![](https://i.imgur.com/Il9rue5.png)
+
+```mermaid
+flowchart LR
+    R[실시스템] -->|"모델링 (modeling)"| M[모델]
+    M -->|"시뮬레이션 (simulation)"| S[시뮬레이터]
+```
+
 - 목적
 	- 실제 시스템이 갖는 행위를 예측/평가/분석/훈련
 
@@ -39,12 +45,17 @@ tags: [systems, simulation]
 - 실제 상황은 가변적이다. 따라서 확률 변수로 가정
 - 확률변수 분포
 	- 일양분포
-		- ![](https://i.imgur.com/wBj5WPC.png)
+		- 연속형 일양분포 (Uniform distribution), 확률밀도 함수: $f(x) = \frac{1}{b-a}$ ($a$~$b$ 구간에서 일정)
+			- 예) 전철이 7분 간격으로 운행된다. 시간을 모르는 승객들이 전철역에 도착해서 기다리는 시간
 	- 정규분포
-		- ![](https://i.imgur.com/pK0hc6Z.png)
+		- 정규분포 (Normal distribution), 확률밀도함수: 평균 m을 꼭짓점으로 하는 종 모양
+			- m: 평균, S: 표준편차
 	- 지수분포
-		- ![](https://i.imgur.com/5QWA312.png)
-		- ![](https://i.imgur.com/lESRPB7.png)
+		- 지수분포 (Exponential distribution), 확률밀도 함수: $f(x) = \frac{e^{-x/m}}{m}$, 평균 = m
+			- 독립사건들 사이의 발생시간 간격
+			- 은행에 도착하는 고객의 봉사시간 또는 도착시간 간격
+		- 포아송 분포 (Poisson distribution, 이산형 확률분포), 확률질량 함수: $f(x) = \frac{m^x e^{-m}}{x!}$
+			- 평균 = m = 1 이면 $f(n) = \frac{1^n e^{-1}}{n!}$ → $f(0) = e^{-1}$, $f(1) = e^{-1}$, $f(2) = e^{-1}/2$
 ## 난수
 ### `[0,1)`난수 발생
 - 0은 발생 가능, 1은 발생하지 않음.
@@ -54,7 +65,18 @@ tags: [systems, simulation]
 - 난수 U[0,1) 발생
 	- 다양한 확률변수 발생공식 적용 가능
 - 난수 발생 알고리즘
-	- ![](https://i.imgur.com/N1r7S93.png)
+	- n : 정수형으로 초기값을 받아서 계산, 값은 보관, call by address
+	- U : [0, 1) 사이의 난수
+
+```text
+Subprogram random(n,U)
+{ n = n * 843314861 + 453816693
+
+if (n < 0) then
+  { n = n + 2147483647 + 1 }
+
+U = n * 0.4656612E-9  }
+```
 
 ---
 # 시뮬레이션 응용문제
@@ -67,7 +89,7 @@ tags: [systems, simulation]
 	- 출발상황: tpump=0 & queue != 0?
 	- 목적: 평균 대기행렬(Queue)의 길이는?
 - 포아송 확률변수 발생 프로그램
-	- 포아송 확률변수 발생공식:  ![](https://i.imgur.com/jaFbmSK.png)
+	- 포아송 확률변수 발생공식:  $\prod_{i=0}^{n} U_i > e^{-m} > \prod_{i=0}^{n+1} U_i$
 ```c
 void poissn(long *np, float mean, int *pp)
 {
@@ -181,7 +203,12 @@ while time < tlimit do
 # 모델링과 시뮬레이션
 - 시스템이란 어느 목적을 위하여 하나 이상 서로 관련있는 구성요소가 결합된 것이다.
 - **모델**이란 **시스템을 서술한 것**으로 축소된 물리적 대상이거나 수학적인 식이나 관계, 도형적 표현일 수 있다.
-![](https://i.imgur.com/yGSdSr8.png)
+
+```mermaid
+flowchart LR
+    R[실시스템] -->|모델링| M[모델]
+    M -->|시뮬레이션| S[시뮬레이터]
+```
 
 - 시뮬레이션 모델의 이용 범주
 	- 설명적 장치: 시스템이나 문제를 정의
@@ -210,7 +237,16 @@ while time < tlimit do
 	- 시스템 영역 확정
 	- 모델 상세성 확정
 	- 평가척도 및 재설계
-![](https://i.imgur.com/Ub29mfg.png)
+
+```mermaid
+flowchart TD
+    SYS[시스템] -->|"목적 · 영역"| M[모델]
+    SYS -->|상세성 정도| M
+    P[성능 평가 척도] --> M
+    D[설계대안 재설계] --> M
+    M -->|평가| I[구현]
+```
+
 - 시뮬레이션 모델의 종류
 	- 결정적 모델과 확률적 모델
 	- 정적 모델과 동적 모델
@@ -445,7 +481,11 @@ g.ComputeQueueing();
 	- `aveque = totque/totarr`
 ---
 ## 정규분포
-![](https://i.imgur.com/2Y4opur.png)
+- 정규분포 (연료탱크의 크기)
+- 확률밀도함수: 평균 m을 꼭짓점으로 하는 종 모양, x축에 m-s, m, m+s 표시
+- 정규확률변수 (중심극한정리)
+
+$$x = \left(\sum_{i=1}^{12} U_i - 6\right) \cdot s + m$$
 
 ## 대기행렬 이론의 요소
 - 고객 평균 대기시간

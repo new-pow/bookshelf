@@ -1133,7 +1133,20 @@ public abstract class AbstractFlow<T> : Flow<T>, CancellableFlow<T> {
 ```
 - (참고)
 	- `Flow`의 `collect()`는 **콜드 스트림**으로, 데이터를 한 번에 하나씩 **순차적으로(suspend → resume)** 처리한다. `emit()` → suspend → resume → 다음 `emit()` 이런 식으로 **순서대로** 진행됩니다. 이 구조 덕분에 별도의 락(lock)이나 스레드 동기화 없이도 순차성과 일관성이 보장되는데, 이 모델은 **코루틴 컨텍스트가 일정해야** 가능합니다. 바꾸고 싶다면, `flowOn()`로 내부적으로 안전하게 채널과 중간 코루틴을 만들어 **업스트림(emit 쪽)** 만 다른 디스패처에서 실행되도록 처리해야합니다.
-![](https://i.imgur.com/dzs3uDu.png)
+
+```mermaid
+flowchart TD
+    block["flow {<br/>emit(1) … emit(5)<br/>}"] --> sf
+    lambda[".collect { value -><br/>// 1, 2, 3, 4, 5<br/>}"] -->|collector| collect
+    subgraph sf["SafeFlow(block): AbstractFlow"]
+        collect["suspend fun collect(collector: FlowCollector&lt;T&gt;)"] --> sc1["SafeCollector<br/>context · collector"]
+        sc1 --> safely["suspend fun collectSafely(SafeCollector: FlowCollector&lt;T&gt;)"]
+        safely --> emit["emit(1) …"]
+        emit --> sc2["SafeCollector<br/>context · collector"]
+    end
+    sc2 -->|collector| lambda
+```
+
 ```kotlin
 flow {
 	(1..5).forEach { emit(it) }
@@ -1142,7 +1155,27 @@ flow {
 .flowOn(Dispatchers.IO)
 .collect { value -> println(value) }
 ```
-![](https://i.imgur.com/atTHAVo.png)
+
+```mermaid
+flowchart LR
+    subgraph co["Coroutine"]
+        fc["FlowCollector<br/>(Main Dispatcher)"]
+        subgraph cc["ChannelCoroutine"]
+            subgraph cf["ChannelFlow"]
+                sending["SendingCollector<br/>(IO Dispatcher)"]
+                recv["ReceiveChannel<br/>(Main Dispatcher)"]
+            end
+        end
+        map["Flow: Map Collector (transform)<br/>(IO Dispatcher)"]
+        filter["Flow: Filter Collector (transform)<br/>(IO Dispatcher)"]
+    end
+    flow["Flow<br/>emit(1) · emit(2) · emit(3)<br/>(IO Dispatcher)"]
+    fc -->|collect| sending -->|collect| map -->|collect| filter -->|collect| flow
+    flow -.->|"emit * n"| filter -.-> map -.-> sending
+    sending -->|send| recv
+    recv -.->|"emit * n"| fc
+```
+
 - flowOn 으로 인해 서로 다른 코루틴에서 동작하게 되므로, 코루틴간 통신구조가 생깁니다.
 	- buffer() 도 마찬가지
 ```mermaid
