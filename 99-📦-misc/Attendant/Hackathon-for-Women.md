@@ -24,7 +24,14 @@
 	- Growth
 	- CRM
 		- 들어온 유저들 lock in
-![](https://private-user-images.githubusercontent.com/103120173/559627428-64761b6c-a11e-454c-95cf-96a447fecd66.png?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NzI4NDkxNjQsIm5iZiI6MTc3Mjg0ODg2NCwicGF0aCI6Ii8xMDMxMjAxNzMvNTU5NjI3NDI4LTY0NzYxYjZjLWExMWUtNDU0Yy05NWNmLTk2YTQ0N2ZlY2Q2Ni5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjYwMzA3JTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI2MDMwN1QwMjAxMDRaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT1iNDU5NDAwYjczYWQwMjEzZDU1Y2YxNzJkNjkwZDc5ZGFhMjc4YzNjNGU2Nzg5YzA0Mjg4ZGQ1YWM2NGM0ZjNhJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCJ9.DRJ1jOR8M6Kq2Zld_wRdPPQEzqvsNycWwVYmdxa7SRY)
+- 마케팅의 종류: 서비스(제품 설계도 마케팅)를 중심으로 오가닉(SEO·GEO·소셜)과 Performance로 유입시키고, GROWTH와 CRM으로 키운다.
+
+| 구분 | 퍼포먼스 마케팅 | CRM 마케팅 | 그로스 마케팅 |
+|---|---|---|---|
+| 주요 목적 | 신규 유입/매출 | 재구매/충성도 | 전체 퍼널 성장 |
+| 타깃 | 잠재 고객/리타깃 | 기존 고객 (데이터 기반) | 전 고객 여정 |
+| 매체/방식 | 구글/메타/네이버/카카오 등 | 메시징 (APP, 이메일) | A/B 테스트, 데이터 분석 |
+| 핵심 지표 | ROAS, CPA, CAC | 리텐션, 재구매율 | 전환율, LTV, Retention |
 
 - 내 서비스 성장 구조 만들기
 ![Image](https://github.com/user-attachments/assets/abcfb198-4083-457b-9781-a653f38b3fca)

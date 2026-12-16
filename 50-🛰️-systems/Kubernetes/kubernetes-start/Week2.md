@@ -17,7 +17,28 @@ kubectl get pod -o wide
 ```
 
 - cluster 내부에서 테스트
-![](https://private-user-images.githubusercontent.com/103120173/311544799-d0639f6b-5b61-47d2-8a89-4286c7737422.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTAxMDU3ODIsIm5iZiI6MTcxMDEwNTQ4MiwicGF0aCI6Ii8xMDMxMjAxNzMvMzExNTQ0Nzk5LWQwNjM5ZjZiLTViNjEtNDdkMi04YTg5LTQyODZjNzczNzQyMi5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjQwMzEwJTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI0MDMxMFQyMTE4MDJaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT1hOGRmODYwZDk2ZDBjNDEyM2E1YTZmMWY5MDJhYWYxNTdkMTg5NTQ2OGIxMDNjNGJkYjdmODQ1MzA4OGRmMzY3JlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZhY3Rvcl9pZD0wJmtleV9pZD0wJnJlcG9faWQ9MCJ9.IHgCRqF5pCNfMJbnw3tv6_NyJJjkWACidSFSg4Tl1Ug)
+```
+root@kind-control-plane:/# kubectl get node
+NAME                 STATUS   ROLES           AGE   VERSION
+kind-control-plane   Ready    control-plane   18m   v1.29.2
+kind-worker          Ready    <none>          18m   v1.29.2
+kind-worker2         Ready    <none>          18m   v1.29.2
+kind-worker3         Ready    <none>          18m   v1.29.2
+root@kind-control-plane:/# kubectl get pod -o wide
+NAME    READY   STATUS    RESTARTS   AGE   IP           NODE           NOMINATED NODE   READINESS GATES
+nginx   1/1     Running   0          14m   10.244.2.2   kind-worker3   <none>           <none>
+root@kind-control-plane:/# curl 10.244.2.2
+<!DOCTYPE html>
+<html>
+<head>
+<title>Welcome to nginx!</title>
+...
+<h1>Welcome to nginx!</h1>
+<p>If you see this page, the nginx web server is successfully installed and
+working. Further configuration is required.</p>
+...
+</html>
+```
 
 ---
 - 간이 실습을 위해 kind 환경 구성 [참고링크](https://kind.sigs.k8s.io/?ref=blog.joe-brothers.com)
@@ -116,7 +137,24 @@ service/deploy-nginx exposed
 # Deployment
 - 파드가 한개밖에 없어서, 그게 죽으면 더이상 그 요청을 받아줄 수 있는 방법이 없습니다.
 - 파드를 여러개 만들 필요가 있습니다.
-![](https://private-user-images.githubusercontent.com/103120173/311545311-fea9f77e-b1cb-4380-9f17-2d616a059b69.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTAxMDY0NDcsIm5iZiI6MTcxMDEwNjE0NywicGF0aCI6Ii8xMDMxMjAxNzMvMzExNTQ1MzExLWZlYTlmNzdlLWIxY2ItNDM4MC05ZjE3LTJkNjE2YTA1OWI2OS5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjQwMzEwJTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI0MDMxMFQyMTI5MDdaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT05YzM3ZDZjNWRkOTE0ZDZhODE4YzkwZmI0OWRhZGYyOGQzOGViOTRkYjg3NmNiYmMzMmVhMTM0Yzk4NmFjMDFmJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZhY3Rvcl9pZD0wJmtleV9pZD0wJnJlcG9faWQ9MCJ9.PILA5KCj7izw2uAdIKxqfcCyFe9L7d_QZXWTxesTzP8)
+```mermaid
+flowchart TB
+    svc["Service (SVC)"] --> deploy
+    subgraph cluster["쿠버네티스 클러스터"]
+        master["마스터 노드 (m-k8s)<br/>kubectl"]
+        deploy["Deployment"]
+        subgraph w1["워커 노드#1 (w1-k8s)"]
+            p1["pod (nginx)"]
+        end
+        subgraph w2["워커 노드#2 (w2-k8s)"]
+            p2["pod (nginx)"]
+        end
+        subgraph w3["워커 노드#3 (w3-k8s)"]
+            p3["pod (nginx)"]
+        end
+        deploy --> p1 & p2 & p3
+    end
+```
 
 - `kubectl run` 으로 배포하기 힘들다.
 	- 테스트 할 때나 사용하지 보통 사용하지 않는다.
@@ -249,12 +287,38 @@ kube-scheduler-kind-control-plane            1/1     Running   0          104m
 	- ↔️ 모놀리식 아키텍처
 - 선언적인 시스템
 
-![](https://private-user-images.githubusercontent.com/103120173/312494983-fc3ddbef-679c-4f91-8466-27d3438e36ed.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTAzNDAzMTksIm5iZiI6MTcxMDM0MDAxOSwicGF0aCI6Ii8xMDMxMjAxNzMvMzEyNDk0OTgzLWZjM2RkYmVmLTY3OWMtNGY5MS04NDY2LTI3ZDM0MzhlMzZlZC5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjQwMzEzJTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI0MDMxM1QxNDI2NTlaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT04MjMxZjU0ODZmNjc0MTk2NGFiNmFhM2M4Y2JhZjUyODdkZWI2MjhhMWUxODg0MWIyMjllMjVkYzc4ZGUwNDg0JlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZhY3Rvcl9pZD0wJmtleV9pZD0wJnJlcG9faWQ9MCJ9.tl1a0ARJ5fxWdVYhX5wo8RqxMIhpLleYnY3d_yhtXVQ)
+- 추구하는 상태(desired)와 현재 상태가 다르면 계속 맞추려고 한다.
+
+```mermaid
+flowchart LR
+    watch["감시"] --> diff["차이 발견"] --> change["상태 변경"] --> watch
+```
 
 
 ## 파드가 배포되면 무슨 일이 일어나나?
 
-![](https://private-user-images.githubusercontent.com/103120173/319393390-206e7a12-73ca-4cd7-a017-ab4d5fc08d85.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTIxODg0NTQsIm5iZiI6MTcxMjE4ODE1NCwicGF0aCI6Ii8xMDMxMjAxNzMvMzE5MzkzMzkwLTIwNmU3YTEyLTczY2EtNGNkNy1hMDE3LWFiNGQ1ZmMwOGQ4NS5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjQwNDAzJTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI0MDQwM1QyMzQ5MTRaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT1mMWYxOTk2NjFlZDViOGU5MGUzYTM4NjA0NTM1YWY2NDAwODk4OTQyMjUyNTEwNTZjNjUwNWQyYzcyN2UyZGUxJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZhY3Rvcl9pZD0wJmtleV9pZD0wJnJlcG9faWQ9MCJ9.4HoSJOOf5GqQJ83dr56FHn8EE-7BYyUZEVdHc7E-AW0)
+```mermaid
+sequenceDiagram
+    actor U as 사용자 (kubectl)
+    box 마스터 노드 (m-k8s)
+        participant API as API 서버 & etcd
+        participant CM as 컨트롤러 매니저
+        participant S as 스케줄러
+    end
+    box 워커 노드 (w1,2,3-k8s)
+        participant K as kubelet
+        participant R as 컨테이너 런타임
+    end
+    U->>API: 1. 파드 생성 요청
+    API->>CM: 3-1. 파드의 생성 감시
+    CM-->>API: 3-2. 파드의 생성
+    API->>S: 4-1. 새로운 파드가 워커 노드에 들어갔는지 감시
+    S-->>API: 4-2. 새로운 파드를 워커 노드에 스케줄링
+    API->>K: 5-1. 새로운 파드가 노드에 잘 소속되어 있는지 감시
+    K->>R: 6. 파드의 동작 관리
+    R->>R: 7. 컨테이너 생성
+    K-->>API: 5-2. 파드 상태 정보 전달
+```
 - 상태를 계속 유지하려고합니다.
 - 
 

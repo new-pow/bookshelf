@@ -17,7 +17,23 @@ tags: [framework, spring]
 - Processor
 	- Publisher와 Subscriber의 기능을 모두 가지고 있다.
 	- 
-![](https://private-user-images.githubusercontent.com/103120173/411304853-50f7c01e-fe22-4dc4-a2de-1171f2dca140.jpeg?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MzkwOTczODYsIm5iZiI6MTczOTA5NzA4NiwicGF0aCI6Ii8xMDMxMjAxNzMvNDExMzA0ODUzLTUwZjdjMDFlLWZlMjItNGRjNC1hMmRlLTExNzFmMmRjYTE0MC5qcGVnP1gtQW16LUFsZ29yaXRobT1BV1M0LUhNQUMtU0hBMjU2JlgtQW16LUNyZWRlbnRpYWw9QUtJQVZDT0RZTFNBNTNQUUs0WkElMkYyMDI1MDIwOSUyRnVzLWVhc3QtMSUyRnMzJTJGYXdzNF9yZXF1ZXN0JlgtQW16LURhdGU9MjAyNTAyMDlUMTAzMTI2WiZYLUFtei1FeHBpcmVzPTMwMCZYLUFtei1TaWduYXR1cmU9NDg1MmVjYmQwN2UwMDQwMGFiNDVlOGE0YjZlMmNmN2RhMzdlMDhiNTQ4ZjY5NjMwODgyYjZiYjRlMjYwYzEzMiZYLUFtei1TaWduZWRIZWFkZXJzPWhvc3QifQ.C890Y1OBaO-Rkut3HRdGfN98CvXSAHC4t7vO79ZDFXo)
+```mermaid
+sequenceDiagram
+    participant P as Publisher
+    participant S as Subscriber
+    S->>P: 데이터를 구독한다 (subscribe)
+    P->>S: 데이터를 통지할 준비가 되었음을 알린다 (onSubscribe)
+    S->>P: 전달받을 데이터 개수를 요청한다 (Subscription.request)
+    P->>P: 데이터를 생성한다
+    P->>S: 요청받은 개수만큼 데이터를 통지한다 (onNext)
+    P->>P: 데이터를 생성한다
+    P->>P: 데이터를 생성한다
+    S->>P: 전달받을 데이터 개수를 요청한다 (Subscription.request)
+    P->>S: 요청받은 개수만큼 데이터를 통지한다 (onNext)
+    Note over P,S: 완료 또는 에러(onError)가 발생할 때까지 생성·통지·요청을 반복
+    P->>S: 데이터 통지가 완료되었음을 알린다 (onComplete)
+```
+- 그림 2-1. Publisher와 Subscriber의 동작 과정
 
 - Kafka에서 다루는 Publisher, Subscriber 와 개념이 다를 수 있다.
 - 리액티브 스트림즈에서는 Publisher, Subscriber 에서는 Publisher가 subscribe 메서드의 파라미터인 Subscriber를 구독하는 형태로 구독이 이루어집니다.

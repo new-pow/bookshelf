@@ -31,7 +31,14 @@ tags: [misc]
 - 보안이 선택적으로 적용되게 하려면 security 항목에 비어있는 객체를 추가한다.
 - 스코프 배열은 적용할 보안 스킴이 oauth2.0 방식일 때만 스코프를 배열 원소로 갖고, 그 외는 빈 배열이다.
 
-![](https://private-user-images.githubusercontent.com/103120173/333670159-a6e45cca-de0d-4c77-b1e0-fc33bcd194d5.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTY1Njk3NjYsIm5iZiI6MTcxNjU2OTQ2NiwicGF0aCI6Ii8xMDMxMjAxNzMvMzMzNjcwMTU5LWE2ZTQ1Y2NhLWRlMGQtNGM3Ny1iMWUwLWZjMzNiY2QxOTRkNS5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjQwNTI0JTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI0MDUyNFQxNjUxMDZaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT1iNDVhZDBmNjkzYTQyZGQ1ZjYyNzY3ZGNlZjRlNmY0OGRiMjMzODY2YmZjNDk4ZTI0MWExZjZkYTI2MzdjNWY5JlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZhY3Rvcl9pZD0wJmtleV9pZD0wJnJlcG9faWQ9MCJ9.arAMsMlrPe1SKmbAupv07l2Yl6DdMIWj4RJZ7dpyItM)
+- OpenAPI 3.0.x에서 지원하는 보안 유형 (`type`)
+
+| type | 함께 쓰는 필드 |
+|---|---|
+| `apiKey` | `in: header` / `in: query` / `in: cookie` |
+| `http` | `scheme:` |
+| `oauth2` | `flows: {}` |
+| `openIdConnect` | `openIdConnectUrl: <url>` |
 
 - 왜 보안스킴을 사용하는가?
 	- `Authorization` 헤더를 파라미터로 기술할 수도 있지만, 보안스킴을 사용하는 이유는 보안 목적임을 분명하게 드러내기 위해서이다.

@@ -406,7 +406,9 @@ func run(ctx context.Context) error {
 ## config 패키지 import 가 안됨
 - p.195 config 패키지 사용을 위해 import를 시도했으나 IDE에 다음과 같은 에러가 뜨며 import가 안되는 문제가 있었습니다.
 
-![](https://private-user-images.githubusercontent.com/103120173/318957437-8cb720cf-0abd-4497-a879-ddc18d314292.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTIwOTEyMTMsIm5iZiI6MTcxMjA5MDkxMywicGF0aCI6Ii8xMDMxMjAxNzMvMzE4OTU3NDM3LThjYjcyMGNmLTBhYmQtNDQ5Ny1hODc5LWRkYzE4ZDMxNDI5Mi5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjQwNDAyJTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI0MDQwMlQyMDQ4MzNaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT0yMDUzMjAxNmJlZmZiNTNjNzQ3Mjc0MDVkMWViMDdlZmU2NzdhZWVlZmE1ZjFkNDIyOTBjYjI2NTMwOWIwZDdkJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZhY3Rvcl9pZD0wJmtleV9pZD0wJnJlcG9faWQ9MCJ9.IhXxsd2gUNj0yv1NvvMHLfss7B4wSJMOU24R7fIniIE)
+```
+could not import github.com/new-pow/go_todo_app/config (no required module provides package "github.com/new-pow/go_todo_app/config") compiler(BrokenImport)
+```
 - `go get`을 터미널에서 명령해보니 다음과 같은 에러가 발생합니다.
 ```
 go: web-server imports

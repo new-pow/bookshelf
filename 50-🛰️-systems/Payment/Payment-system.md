@@ -22,7 +22,45 @@ tags: [systems, distributed-systems, payment]
 	- 이커머스 법인 계좌에서 판매자에게 돈을 지불하는 과정
 
 ## 결제 시스템에 필요한 요소들
-![](https://private-user-images.githubusercontent.com/103120173/324243195-67f911ab-afda-4480-8bb9-ddf492bb55cf.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTM2OTgzMDYsIm5iZiI6MTcxMzY5ODAwNiwicGF0aCI6Ii8xMDMxMjAxNzMvMzI0MjQzMTk1LTY3ZjkxMWFiLWFmZGEtNDQ4MC04YmI5LWRkZjQ5MmJiNTVjZi5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjQwNDIxJTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI0MDQyMVQxMTEzMjZaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT0zNTAyYmVhNzg2YWYzNDhlMDg3MjUwMTM5Mzg5ZjIzOTFlYjVmN2MzZGM5ODBiNTZiZDgyOWRiN2M0OTYwMGMzJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZhY3Rvcl9pZD0wJmtleV9pZD0wJnJlcG9faWQ9MCJ9.OLM6qrP-lr7ffasGeyZtZpazXOyDMt2QVS00iqTyKko)
+```mermaid
+flowchart LR
+    user((사용자)) -- "1. Payment event" --> ps
+    subgraph internal["Payment System (Internal)"]
+        ps["Payment Service"] -- "2" --> psdb[(DB)]
+        ps -- "3. Payment Order" --> pe["Payment Executor"]
+        pe -- "4" --> pedb[(DB)]
+        ps -- "6" --> wallet["Wallet"] -- "7" --> wdb[(DB)]
+        ps -- "8" --> ledger["Ledger"] -- "9" --> ldb[(DB)]
+    end
+    subgraph external["External"]
+        psp["PSP<br/>PayPal, Stripe, Adyen"] --> card["Card Schemes<br/>Visa, MasterCard"]
+    end
+    pe -- "5" --> psp
+```
 
-![](https://private-user-images.githubusercontent.com/103120173/324243428-321eb4c6-1da0-4719-8347-1c8521355c5b.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MTM2OTg1NjUsIm5iZiI6MTcxMzY5ODI2NSwicGF0aCI6Ii8xMDMxMjAxNzMvMzI0MjQzNDI4LTMyMWViNGM2LTFkYTAtNDcxOS04MzQ3LTFjODUyMTM1NWM1Yi5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjQwNDIxJTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI0MDQyMVQxMTE3NDVaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT02YzMyYTZkODAxYmZmYzE2NWY0MTQ3MWJhOGZiNWYyODg1OWI5ODIwM2NlMzYxMTQ1MzkwYmNlNzMxYzBjMzkyJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZhY3Rvcl9pZD0wJmtleV9pZD0wJnJlcG9faWQ9MCJ9.yENdRSDm0Ss0Tm2DzWGasK91vadstPztmIEvzFrTRJ0)
+```mermaid
+sequenceDiagram
+    box Client Browser
+        participant C as Checkout
+        participant H as Hosted Payment Page
+        participant D as Payment Completion Page
+    end
+    box Payment System
+        participant PS as Payment Service
+        participant L as Ledger Service
+        participant W as Wallet Service
+    end
+    participant PSP as PSP (Toss)
+    C->>PS: (1) Checkout
+    PS->>H: (2) Display
+    H->>PSP: (3) Start Payment
+    PSP->>H: (4) Payment Result
+    H->>D: (5) Redirect
+    D->>PS: (6) Notify
+    PS->>PSP: (7) Request
+    PSP->>PS: (8) Payment Confirm
+    PS->>D: (9) send Response
+    PS->>L: (10) send the Event
+    PS->>W: (11) Complete Payment Event
+```
 
