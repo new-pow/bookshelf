@@ -1029,6 +1029,85 @@ spec:
 - ==? 모델 파일은 어느 객체에 둘까? ConfigMap은 1MiB 제한이 있다. 이미지에 굽기, PVC, 시작할 때 S3에서 받기 중 롤백이 가장 쉬운 건?==
 - ==? 학습 Job이 10시간째에 노드 장애로 죽으면 Job은 처음부터 다시 돌린다. 체크포인트는 누구 책임일까?==
 
+## 질문: 파드 수를 늘리거나 항상 하나 이상 떠 있게 하려면? (레플리카셋, p.98)
+- 한 줄 답 : **ReplicaSet에 "이 라벨의 파드가 N개 있어야 한다"를 적어 둔다**. 파드가 사라지면 새로 만들고, 남으면 지워서 개수를 맞춘다
+- 파드만 직접 만들면 : 파드를 지우거나 노드가 죽었을 때 **아무도 다시 만들어 주지 않는다**. 파드는 스스로 다른 노드로 옮겨 가지 못한다
+
+### 세 부분으로 되어 있다
+```yaml
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: hello-joker
+spec:
+  replicas: 2                        # ① 몇 개
+  selector:
+    matchLabels: {app: hello-joker}  # ② 어떤 파드를 셀까
+  template:                          # ③ 모자라면 무엇으로 만들까
+    metadata:
+      labels: {app: hello-joker}
+    spec:
+      containers:
+        - name: hello-joker
+          image: newpow/hello-joker:v2
+          ports:
+            - containerPort: 8083
+```
+- `template` 아래는 `pod.yaml`에서 `apiVersion`, `kind`를 뺀 모양이다. 파드 이름은 적지 않는다. `hello-joker-x7k2p`처럼 뒤에 임의 글자가 붙는다
+- ②와 ③의 라벨이 다르면 생성이 거부된다. 만들어도 세지 못하니 끝없이 만들게 되기 때문
+
+### 하는 일은 세기뿐이다
+1. `selector`에 맞는 파드를 센다
+2. `replicas`보다 적으면 `template`으로 만들고, 많으면 지운다
+3. 파드나 설정이 바뀔 때마다 1번부터 다시 한다
+
+| 상황 | 일어나는 일 | 누가 하나 |
+| --- | --- | --- |
+| 파드를 지웠다 | 새 파드가 생긴다. 이름과 IP가 다르다 | ReplicaSet |
+| 컨테이너만 죽었다 (OOMKilled 등) | 같은 파드 안에서 컨테이너가 다시 뜬다 | kubelet |
+| 노드가 죽었다 | 기본 설정으로는 5분쯤 기다린 뒤 다른 노드에 새 파드가 생긴다 | 노드 컨트롤러 + ReplicaSet |
+| `replicas`를 2 → 5로 올렸다 | 3개를 더 만든다. 자리가 없으면 `Pending` | ReplicaSet + 스케줄러 |
+| 파드가 떠 있지만 응답을 못 한다 | 개수는 맞으니 **그대로 둔다** | 프로브가 맡을 일 |
+
+### 파드 수 늘리기
+| 방법 | 명령 | 언제 |
+| --- | --- | --- |
+| 명령으로 | `kubectl scale rs hello-joker --replicas=5` | 급할 때. YAML과 값이 달라져서 다음 `apply` 때 되돌아갈 수 있다 |
+| YAML 수정 | `replicas: 5`로 고치고 `kubectl apply` | 평소. 변경이 Git에 남는다 |
+| 자동 | HorizontalPodAutoscaler(HPA) | 트래픽에 따라 늘고 줄어야 할 때. 이때는 YAML에서 `replicas`를 뺀다 |
+
+### "최소 하나"와 "끊김 없음"은 다르다
+- `replicas: 1`은 죽으면 **다시 만든다**는 약속이지, 안 끊긴다는 약속이 아니다. 새 파드가 준비될 때까지 요청은 실패한다
+- ML 서버는 이 틈이 길다. 이미지 받기와 모델 로딩이 끝나야 하기 때문
+- 끊기지 않으려면 2개 이상으로 하고, `readinessProbe`를 걸고, 서로 다른 노드에 퍼지게 한다 (`topologySpreadConstraints`)
+- 상한도 아니다. 교체 중에는 잠깐 N개보다 많을 수 있다. **동시에 하나만 돌아야 하는 작업**을 `replicas: 1`로 보장하면 안 된다
+
+### 라벨로 세기 때문에 생기는 일
+- **이미 있던 파드를 데려간다** : 라벨이 맞고 주인이 없는 파드가 있으면 자기 것으로 센다. 실습의 `pod.yaml`에도 `app: hello-joker`가 있으니, 그 파드를 띄운 채 `replicas: 2`로 만들면 새로 생기는 건 1개다
+- **라벨을 바꾸면 놓아준다** : 문제 있는 파드의 라벨을 바꾸면 ReplicaSet은 새 파드를 채우고, 원래 파드는 남아서 천천히 조사할 수 있다
+- 주인은 파드의 `metadata.ownerReferences`에 적힌다. ReplicaSet을 지우면 파드도 같이 지워진다. 파드를 남기려면 `--cascade=orphan`
+
+### 그런데 왜 Deployment를 쓰나
+- ReplicaSet은 `template`의 이미지를 v3로 바꿔도 **이미 떠 있는 파드를 교체하지 않는다**. 개수가 맞으니 할 일이 없다
+- Deployment는 버전마다 ReplicaSet을 하나씩 만들고, 새것을 늘리면서 옛것을 줄인다
+
+| 단계 | v2 ReplicaSet | v3 ReplicaSet |
+| --- | --- | --- |
+| 배포 전 | 2 | - |
+| 배포 중 | 1 | 1 |
+| 배포 후 | 0 (롤백용으로 남김) | 2 |
+
+| | Pod | ReplicaSet | Deployment |
+| --- | --- | --- | --- |
+| 지워지면 다시 생기나 | X | O | O |
+| 개수 조절 | X | O | O |
+| 새 버전으로 교체 | X | X | O |
+| 롤백 | X | X | O |
+| 직접 쓰나 | 실험할 때 | 거의 안 씀 | **보통 이것** |
+
+- 백엔드로 치면 : ReplicaSet은 오토스케일링 그룹의 **desired 개수 유지**, `template`은 시작 템플릿(Launch Template). 시작 템플릿을 바꿔도 이미 떠 있는 인스턴스는 그대로인 것도 같다. Deployment는 그 위의 롤링 배포
+- ==? 모델 서버를 `replicas: 1`로 띄우면 장애 때 모델 로딩 시간만큼 끊긴다. GPU가 비싸서 2개를 못 띄운다면 무엇으로 메울까? (CPU 폴백, 캐시된 예측, 규칙 기반 응답)==
+
 ## 참고 자료
 - [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html)
 - [컨테이너 이미지 층 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/image-layers.html) : 층 공유·층 순서·콜드 스타트를 그림과 시뮬레이션으로

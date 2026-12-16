@@ -253,6 +253,22 @@ const Q=[
   <h4>실습에서 걸린 함정</h4>${L(['파일을 고치지 않고 <code>-t hello-joker:v2</code>로 빌드하면 v1에 새 이름표만 붙는다. 처음 만든 v2는 1.02GB 그대로였다','줄인 뒤에는 앱이 뜨는지 꼭 확인한다: <code>docker run --rm -p 8084:8083 hello-joker:v2</code> → <code>curl localhost:8084</code> 응답 200'])}`,
   b:'운영 이미지에 JDK, Gradle, 로컬 build 폴더까지 넣던 것을 JRE와 jar만 남긴 것. 새 노드가 받을 양이 줄어 콜드 스타트도 짧아진다.',
   d:'ML 이미지에서는 PyTorch와 CUDA가 수 GB라 이 방법만으로는 부족하다. 우리 추론 이미지에서 가장 큰 층은 무엇일까?'}
+ ,{q:'파드 수를 늘리거나 항상 하나 이상 떠 있게 하려면? (레플리카셋)',
+  src:'3장 p.98 레플리카셋',
+  a:'ReplicaSet에 “이 라벨의 파드가 N개 있어야 한다”를 적어 둔다. 파드가 사라지면 새로 만들고, 남으면 지워서 개수를 맞춘다.',
+  body:`<p style="margin:0">파드만 직접 만들면 파드를 지우거나 노드가 죽었을 때 <b>아무도 다시 만들어 주지 않는다</b>.</p>
+  <h4>세 부분으로 되어 있다</h4>${T(['spec','뜻','예'],[['replicas','몇 개','2'],['selector','어떤 파드를 셀까','app: hello-joker'],['template','모자라면 무엇으로 만들까','pod.yaml에서 apiVersion, kind를 뺀 모양']],[0])}
+  <p style="margin:8px 0 0">selector와 template의 라벨이 다르면 생성이 거부된다. 만들어도 세지 못하기 때문.</p>
+  <h4>하는 일은 세기뿐이다</h4>${T(['상황','일어나는 일','누가 하나'],[['파드를 지웠다','새 파드가 생긴다. 이름과 IP가 다르다','ReplicaSet'],['컨테이너만 죽었다','같은 파드 안에서 컨테이너가 다시 뜬다','kubelet'],['노드가 죽었다','기본 설정으로는 5분쯤 뒤 다른 노드에 새 파드','노드 컨트롤러 + ReplicaSet'],['replicas를 2 → 5로','3개를 더 만든다. 자리가 없으면 Pending','ReplicaSet + 스케줄러'],['떠 있지만 응답을 못 한다','개수는 맞으니 <b>그대로 둔다</b>','프로브가 맡을 일']],[0])}
+  <h4>파드 수 늘리기</h4>${T(['방법','어떻게','언제'],[['명령','<code>kubectl scale rs hello-joker --replicas=5</code>','급할 때. 다음 apply 때 되돌아갈 수 있다'],['YAML','replicas를 고치고 apply','평소. 변경이 Git에 남는다'],['자동','HorizontalPodAutoscaler','트래픽에 따라 늘고 줄어야 할 때']],[0])}
+  <h4>“최소 하나”와 “끊김 없음”은 다르다</h4>${L(['<b>replicas: 1</b>은 죽으면 다시 만든다는 약속이지, 안 끊긴다는 약속이 아니다. ML 서버는 이미지 받기와 모델 로딩 때문에 이 틈이 길다','끊기지 않으려면 2개 이상 + readinessProbe + 서로 다른 노드에 배치','상한도 아니다. 교체 중에는 잠깐 N개보다 많을 수 있어서, 동시에 하나만 돌아야 하는 작업을 이걸로 보장하면 안 된다'])}
+  <h4>라벨로 세기 때문에 생기는 일</h4>${L(['<b>이미 있던 파드를 데려간다</b>: 라벨이 맞고 주인이 없으면 자기 것으로 센다. 같은 라벨의 파드가 떠 있는데 replicas: 2로 만들면 새로 생기는 건 1개','<b>라벨을 바꾸면 놓아준다</b>: 문제 있는 파드의 라벨을 바꾸면 새 파드가 채워지고, 원래 파드는 남아서 조사할 수 있다','ReplicaSet을 지우면 파드도 같이 지워진다. 남기려면 <code>--cascade=orphan</code>'])}
+  <h4>그런데 왜 Deployment를 쓰나</h4>
+  <p style="margin:0">ReplicaSet은 template의 이미지를 바꿔도 이미 떠 있는 파드를 교체하지 않는다. Deployment는 버전마다 ReplicaSet을 만들어 새것을 늘리고 옛것을 줄인다.</p>
+  ${T(['단계','v2 ReplicaSet','v3 ReplicaSet'],[['배포 전','2','-'],['배포 중','1','1'],['배포 후','0 (롤백용으로 남김)','2']])}
+  ${T(['할 수 있는 일','Pod','ReplicaSet','Deployment'],[['지워지면 다시 생김','X','O','O'],['개수 조절','X','O','O'],['새 버전 교체, 롤백','X','X','O'],['직접 쓰나','실험할 때','거의 안 씀','보통 이것']],[3])}`,
+  b:'오토스케일링 그룹의 desired 개수 유지. template은 시작 템플릿(Launch Template)이라, 바꿔도 이미 떠 있는 인스턴스는 그대로다. Deployment는 그 위의 롤링 배포.',
+  d:'모델 서버를 replicas: 1로 띄우면 장애 때 모델 로딩 시간만큼 끊긴다. GPU가 비싸서 2개를 못 띄운다면 무엇으로 메울까?'}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');
