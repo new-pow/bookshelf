@@ -4,7 +4,22 @@ tags: [systems, database]
 
 # 📖 4. 아키텍처
 ## 4.1 MySQL 엔진 아키텍처
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F084031f1-99f4-41c0-8810-97f871f28ac1%2FUntitled.png?table=block&id=cad2f53f-6bf6-4ae7-8bc6-fd2db018dc6f&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+```mermaid
+flowchart TB
+    client["클라이언트"] --> conn
+    subgraph server["MySQL 서버"]
+        subgraph engine["MySQL 엔진"]
+            conn["커넥션 핸들러"] --> parser["SQL 파서"] --> pre["전처리기"] --> opt["옵티마이저"]
+        end
+        subgraph storage["스토리지 엔진 (여러 개 사용 가능)"]
+            innodb["InnoDB"]
+            myisam["MyISAM"]
+            memory["MEMORY"]
+        end
+        opt -- "핸들러 API" --> innodb & myisam & memory
+    end
+    storage --> disk[("디스크")]
+```
 - 크게 **MySQL 엔진**과 **스토리지 엔진**으로 구분합니다.
 - 이 둘을 합쳐 MySQL 혹은 MySQL 서버라고 표현합니다.
 
@@ -30,7 +45,19 @@ tags: [systems, database]
 
 
 ## 4.1.2 MySQL 스레딩 구조
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F0ec12c3c-7287-444a-ab5e-4e68e6f40278%2FUntitled.png?table=block&id=cbd181ce-fd12-43f3-b207-b088c7073dab&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+```mermaid
+flowchart LR
+    client["클라이언트 커넥션"] --> fg
+    subgraph mysqld["mysqld (단일 프로세스)"]
+        fg["포그라운드 스레드<br/>(커넥션마다 하나)"]
+        buf["데이터 버퍼·캐시<br/>(InnoDB 버퍼 풀)"]
+        bg["백그라운드 스레드<br/>(로그 기록, 버퍼 풀 기록, 읽기, 잠금 모니터링)"]
+    end
+    disk[("데이터·인덱스 파일")]
+    fg -- "읽기·변경" --> buf
+    fg -. "버퍼에 없으면 직접 읽기" .-> disk
+    bg -- "버퍼 내용을 모아서 기록" --> disk
+```
 - 80 페이지 MySQL 스레딩 모델
 
 - MySQL 서버는 스레드 기반으로 작동합니다.
@@ -98,7 +125,29 @@ MySQL 서버상에 존재하는 클라이언트 스레드가 쿼리를 처리하
 - 실행하는 순간에만 할당했다가 해제하는 공간 (소트 버퍼나 조인 버퍼)
 
 ## 4.2 InnoDB 스토리지 엔진 아키텍처
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2Fc03d4922-ef9b-4337-8028-98c94bf68fc3%2FUntitled.png?table=block&id=1a8e6665-dcea-41b3-b352-f540c5263d24&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+```mermaid
+flowchart TB
+    fg["포그라운드 스레드"] --> bp
+    subgraph mem["메모리"]
+        subgraph bp["InnoDB 버퍼 풀"]
+            page["데이터·인덱스 페이지"]
+            cb["체인지 버퍼"]
+            ahi["어댑티브 해시 인덱스"]
+        end
+        lb["로그 버퍼"]
+    end
+    bg["백그라운드 스레드"]
+    subgraph disk["디스크"]
+        ibd[("테이블스페이스 (*.ibd)")]
+        redo[("리두 로그")]
+        undo[("언두 로그")]
+    end
+    bp -. "더티 페이지" .-> bg
+    lb -. "로그" .-> bg
+    bg --> ibd
+    bg --> redo
+    bp -- "변경 전 값" --> undo
+```
 
 ### 4.2.1 프라이머리 키에 의한 클러스터링
 
@@ -121,7 +170,19 @@ SET foreign_key_checks = OFF;
 ```
 
 ### 4.2.3 MVCC(Multi Version Concurrency Control)
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F241d63d2-c9c6-403e-8cde-40caf562b612%2FUntitled.png?table=block&id=b11f7d04-1e24-4331-bc55-ace84d171dcd&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+```mermaid
+flowchart LR
+    q["UPDATE member SET m_area='경기' WHERE m_id=12"] --> new
+    subgraph bp["InnoDB 버퍼 풀"]
+        new["m_id=12, m_area='경기'<br/>(커밋 전 변경 값)"]
+    end
+    subgraph undo["언두 로그"]
+        old["m_id=12, m_area='서울'<br/>(변경 전 값)"]
+    end
+    new -- "변경 전 값 백업" --> old
+    ru["READ_UNCOMMITTED 조회"] --> new
+    rc["READ_COMMITTED 이상 조회"] --> old
+```
 
 
 레코드 레벨의 트랜잭션을 지원하는 DBMC가 제공하는 기능입니다.
@@ -201,7 +262,24 @@ InnoDB 데이터 파일은 기본적으로 MySQL 서버가 시작될 때 항상 
 InnoDB 스토리지 엔진은 버퍼풀을 페이지 크기로 쪼개어 관리합니다.
 
 그게 3가지 자료 구조를 관리하는데요.
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F22e4041d-a553-4c40-8953-01a8e869424f%2FUntitled.jpeg?table=block&id=ec2fcc95-ed7c-4028-983e-fb512d6f7831&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+```mermaid
+flowchart LR
+    subgraph bp["버퍼 풀 (페이지 단위)"]
+        free["프리 리스트<br/>비어 있는 페이지"]
+        subgraph lru["LRU 리스트"]
+            newsub["New 서브리스트"]
+            oldsub["Old 서브리스트"]
+        end
+        flush["플러시 리스트<br/>더티 페이지 (변경 시점 순)"]
+    end
+    disk[("디스크")]
+    disk -- "새로 읽은 페이지 (미드포인트)" --> oldsub
+    free -. "빈 페이지 할당" .-> oldsub
+    oldsub -- "다시 읽히면 승격" --> newsub
+    newsub -- "오래 안 쓰이면 밀려남" --> oldsub
+    oldsub -- "끝까지 밀리면 제거" --> evict(("제거"))
+    flush -- "특정 시점에 기록" --> disk
+```
 
 - 플러시 리스트
     - 디스크로 동기화되지 않은 데이터를 가진 데이터 페이지 (= 더티 페이지)의 변경 시점 기준의 페이지 목록을 관리합니다.
@@ -210,7 +288,14 @@ InnoDB 스토리지 엔진은 버퍼풀을 페이지 크기로 쪼개어 관리�
 - 프리 리스트
 
 #### 4.2.7.3 버퍼 풀과 리두 로그
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F618aa843-17f8-4454-bd4d-9508fa140fa3%2FUntitled.png?table=block&id=004fde23-7f9a-41f2-9435-94972819cf82&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+```mermaid
+flowchart LR
+    change["데이터 변경"] --> dirty["버퍼 풀의 더티 페이지"]
+    change --> redo["리두 로그 엔트리 (LSN 증가)"]
+    dirty -. "연결" .- redo
+    cp["체크포인트 발생"] -- "체크포인트 LSN보다 작은 엔트리와 연결된 더티 페이지" --> sync["디스크로 동기화"]
+```
+- 체크포인트 에이지 = 마지막 리두 로그 엔트리의 LSN − 최근 체크포인트의 LSN
 
 - 버퍼풀은 클린페이지와 더티페이지를 함께 가지고 있습니다.
 - 여기서 더티페이지는 특정 리두 로그 엔트리와 관계를 가집니다.

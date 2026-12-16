@@ -14,7 +14,6 @@ tags: [systems, database]
 그런데, Process를 죽인다는 것이 가능한 것일까요?
 제가 아는 바로는 MySQL은 단일 프로세스이기 때문에 Process를 죽이면 MySQL이 종료되지 않을까 생각했습니다.
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2Ff1f142ee-5ed7-4131-a171-3d6c1a1616e3%2FUntitled.png?table=block&id=f9352e62-d498-4ba7-b4eb-6872708d8b3d&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
 
 그런데 이것은 `Process`라는 용어가 OS와 MySQL DBMS 내부에서 다르게 쓰인다는 것을 모를 때 생각한 의문이었습니다.
 
@@ -58,11 +57,22 @@ tags: [systems, database]
 클라이언트의 쿼리 요청을 처리하는 것은 포그라운드 스레드에서 이루어집니다.
 
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F0ec12c3c-7287-444a-ab5e-4e68e6f40278%2FUntitled.png?table=block&id=cbd181ce-fd12-43f3-b207-b088c7073dab&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+```mermaid
+flowchart LR
+    client["클라이언트 커넥션"] --> fg
+    subgraph mysqld["mysqld (단일 프로세스)"]
+        fg["포그라운드 스레드<br/>(커넥션마다 하나)"]
+        buf["데이터 버퍼·캐시<br/>(InnoDB 버퍼 풀)"]
+        bg["백그라운드 스레드<br/>(로그 기록, 버퍼 풀 기록, 읽기, 잠금 모니터링)"]
+    end
+    disk[("데이터·인덱스 파일")]
+    fg -- "읽기·변경" --> buf
+    fg -. "버퍼에 없으면 직접 읽기" .-> disk
+    bg -- "버퍼 내용을 모아서 기록" --> disk
+```
 - 참고 : 80 페이지 MySQL 스레딩 모델
 
 [참고 링크 :  https://dev.mysql.com/doc/refman/8.0/en/mysqld.html](https://dev.mysql.com/doc/refman/8.0/en/mysqld.html)
-
 
 
 ## 그럼 `processlist`의 정체는 무엇일까?
@@ -95,7 +105,6 @@ MySQL 프로세스 목록은 서버 내에서 실행 중인 스레드 집합에 
 ```sql
 kill [process id];
 ```
-
 
 
 ### OS의 작업단위인 thread와는 무슨 관계가 있나요?
@@ -155,8 +164,6 @@ select * From performance_schema.threads;
 - MySQL 스레드가 수명 기간 동안 동일한 운영 체제 스레드와 연결되어 있는 경우 THREAD_OS_ID에는 운영 체제 스레드 ID가 포함됩니다.
 - Windows의 경우 THREAD_OS_ID는 프로세스 탐색기([https://technet.microsoft.com/en-us/sysinternals/bb896653.aspx](https://technet.microsoft.com/en-us/sysinternals/bb896653.aspx))에 표시되는 스레드 ID에 해당합니다.
 - Linux의 경우 THREAD_OS_ID는 gettid() 함수의 값에 해당합니다. 이 값은 예를 들어 perf 또는 ps -L 명령을 사용하거나 proc 파일 시스템(/proc/[pid]/task/[tid])에서 노출됩니다.
-
-
 
 
 ---

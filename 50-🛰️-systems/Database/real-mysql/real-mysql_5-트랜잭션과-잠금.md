@@ -125,7 +125,11 @@ SELECT ... FOR UPDATE
 - 잠금 정보가 작은 공간으로 관리되어 레코드 락이 더 큰 규모의 락으로 레벨업 되는 경우는 없습니다. (락 에스컬레이션이 없습니다.)
 - 레코드와 레코드 사이의 간격을 잠그는 갭(GAP)락이 존재합니다.
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2Fe109b3cc-d5cf-482a-a8db-9e75148b234c%2FUntitled.png?table=block&id=100d216a-13d3-4a3f-b1bb-63b26e6e0d08&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+| 잠금 | 잠그는 범위 | 예: 인덱스 레코드가 10, 20일 때 |
+|---|---|---|
+| 레코드 락 | 인덱스 레코드 자체 | `10` |
+| 갭 락 | 레코드와 레코드 사이의 간격 | `(10, 20)` |
+| 넥스트 키 락 | 레코드 + 바로 앞 간격 | `(10, 20]` |
 
 #### 5.3.1.1 레코드 락
 
@@ -179,13 +183,20 @@ performance_schema
 data_locks, data_lock_waits 테이블
 ```
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2Fb83c67ff-be21-4b23-b2a3-a013381199fc%2FUntitled.png?table=block&id=32c66561-ee80-435c-9132-ce6efe18452b&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
 
 ## 5.4 MySQL의 격리 수준
 
 - 트랜잭션의 격리 수준이란, 여러 트랜잭션이 동시엥 처리될 때 특정 트랜잭션이 다른 트랜잭션에서 변경하거나 조회하는 데이터를 볼 수 있도록 허용할지를 결정하는 것입니다.
 - 크게 4가지수준이 있습니다.
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F9fb1f292-6a52-4f7d-ae58-9b4f3c9efbe8%2FUntitled.png?table=block&id=caa954d2-4df8-4d10-8464-b110b96fd8a3&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+| 격리 수준 | DIRTY READ | NON-REPEATABLE READ | PHANTOM READ |
+|---|---|---|---|
+| READ UNCOMMITTED | 발생 | 발생 | 발생 |
+| READ COMMITTED | 없음 | 발생 | 발생 |
+| REPEATABLE READ | 없음 | 없음 | 발생 (InnoDB는 없음) |
+| SERIALIZABLE | 없음 | 없음 | 없음 |
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F8e80eb9a-8f01-4496-93a6-f4adf07e7929%2FUntitled.png?table=block&id=b82ba38d-8596-40a1-82e0-3604f658dea7&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+- 아래로 갈수록 격리 정도는 높아지고 동시 처리 성능은 떨어진다.
+- MySQL(InnoDB)의 기본값은 REPEATABLE READ.
+
+

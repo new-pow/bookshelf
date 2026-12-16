@@ -16,8 +16,6 @@ tags: [systems, database]
 
 SSD는 기존 하드 디스크 드라이브에서 데이터 저장용 플래터(원판)을 제거하고 그 대신 플래시 메모리를 장착하고 있습니다. 컴퓨터 메모리보다는 느리지만 HDD보다는 훨씬 빠릅니다.
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F8715c3e2-72b9-49fc-aa9e-4fb57ae409b2%2FUntitled.png?table=block&id=aae2e984-5b6c-4dea-8514-4af9668ee2de&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
-
 
 <details> <summary>💾 **D-Ram**</summary>
 
@@ -51,9 +49,6 @@ SSD로 바꾼다고 해서 이 기능 향상은 드라마틱하게 이루어지�
 
 </aside>
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F8ac204d8-ca3e-4e47-9d93-b81b123a8821%2FUntitled.png?table=block&id=84e558fb-8455-40d2-b574-ec2b5a6afe06&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
-
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2Fd4f469cf-f6b3-479b-bf7b-4578d730e084%2FUntitled.png?table=block&id=54cd39f6-d1be-4fe4-8e13-769851be30cd&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
 
 [참고링크](https://d2.naver.com/helloworld/7005)
 
@@ -96,7 +91,18 @@ NoSQL의 경우, 데이터베이스 인덱스 알고리즘으로 해시를 사�
 
 요즘 많이 쓰는 AWS DynamoDB의 예시를 가져와봤습니다.
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F4a19a3ca-2886-497c-bc64-2e36dd10a924%2FUntitled.png?table=block&id=881441b9-9418-4c33-a29f-79e42e8d7009&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+```mermaid
+flowchart LR
+    item["아이템 (파티션 키)"] --> hash{{"해시 함수"}}
+    hash --> pa & pb & pc
+    subgraph pa["파티션 A: 레플리카 셋"]
+        leader["리더 노드 (가용 영역 1)"] --> r1["복제 노드 (가용 영역 2)"]
+        leader --> r2["복제 노드 (가용 영역 3)"]
+    end
+    pb["파티션 B"]
+    pc["파티션 C"]
+```
+- 각 스토리지 노드 = B Tree (쿼리·뮤테이션) + Replication Log (뮤테이션 기록)
 
 <aside> 💾 파티션 키는 테이블 안에서 아이템이 어떤 파티션에 속하는지를 결정하는 키다. 해시 함수를 가지고 키를 해시한 다음 해시값을 이용해 각 파티션으로 분할한다.
 
@@ -132,8 +138,14 @@ ex : RedBlack-Tree, B-Tree
 - 브랜치 노드
 - 리프 노트
 
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F520df7ca-c59e-4420-9d4c-1ca8549a796b%2FUntitled.png?table=block&id=81e75de2-1765-4c41-a556-28cac35e7524&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
-![](https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2F1feb7462-9c33-4bf1-b0bb-7973d34ffaf2%2F8c6bc1e7-5966-4a81-bfcf-a99651073a27%2FUntitled.png?table=block&id=430e6b1e-846e-497f-a084-9c4949944ec1&spaceId=1feb7462-9c33-4bf1-b0bb-7973d34ffaf2&width=2000&userId=180a704c-6552-4796-9dd2-ab125439ed98&cache=v2)
+```mermaid
+flowchart TB
+    root["루트 노드"] --> b1["브랜치 노드"] & b2["브랜치 노드"]
+    b1 --> l1["리프 노드"] & l2["리프 노드"]
+    b2 --> l3["리프 노드"] & l4["리프 노드"]
+    l1 & l2 & l3 & l4 -. "레코드 주소<br/>(InnoDB 세컨더리 인덱스는 PK 값)" .-> data[("데이터 파일의 레코드")]
+```
+
 
 ### 8.3.2 B-Tree 인덱스 키 추가 및 삭제
 
