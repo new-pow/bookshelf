@@ -218,7 +218,30 @@ const Q=[
   <h4>도커 · 쿠버네티스 · 백엔드</h4>${T(['도커','쿠버네티스','백엔드로 치면'],[['앱이 0.0.0.0:8083 listen','같음','EC2 안에서 서버가 8080 대기'],['EXPOSE','containerPort (거의 표시용)','README의 “8080 씀”'],['network namespace + docker0','파드마다 IP, CNI가 노드 간 연결','VPC 안 사설 IP'],['-p 8083:8083 (DNAT)','Service (kube-proxy가 비슷한 DNAT), 로컬은 kubectl port-forward','보안 그룹 인바운드 + LB 타겟'],['SNAT로 나가기','노드 IP로 나가기','NAT 게이트웨이']],[0])}`,
   b:'서버는 떴는데 보안 그룹·로드밸런서에 포트를 안 열어 둔 상태. -p가 인바운드 규칙이고, SNAT로 나가는 건 NAT 게이트웨이.',
   d:'Service도 결국 iptables DNAT라면, kubectl port-forward는 같은 원리일까? (힌트: port-forward는 API 서버를 거치는 터널)'}
-
+ ,{q:'3.3.3 쿠버네티스 객체: 무엇이 있고 어떻게 이어지나?',
+  src:'3장 3.3.3 쿠버네티스 객체',
+  a:'객체는 “이런 상태여야 한다”를 적어 클러스터에 저장한 기록이다. 쿠버네티스는 그 기록과 실제를 계속 비교해서 차이를 메운다.',
+  body:`<p style="margin:0"><code>docker run</code>은 “지금 띄워라”는 <b>명령</b>, <code>kubectl apply</code>는 “2개가 떠 있어야 한다”는 <b>선언</b>. 그래서 파드가 죽어도 사람이 다시 띄우지 않는다.</p>
+  <h4>객체는 모두 같은 모양</h4>${T(['필드','뜻','예'],[['apiVersion','어느 API 그룹의 몇 버전인가','apps/v1'],['kind','객체 종류','Deployment'],['metadata','이름, 네임스페이스, 라벨','name: hello-joker'],['spec','<b>원하는 상태</b>. 내가 쓴다','replicas: 2'],['status','<b>실제 상태</b>. 쿠버네티스가 쓴다','readyReplicas: 1']],[0])}
+  <p style="margin:8px 0 0">spec과 status가 다르면 컨트롤러가 움직인다. 이 반복이 <b>조정 루프(reconcile loop)</b>.</p>
+  <h4>앱 하나를 띄우는 객체들</h4>
+  <div class="net" role="img" aria-label="Deployment가 ReplicaSet을, ReplicaSet이 Pod를 만들고 Service가 라벨로 Pod를 찾는 구조">
+   <div class="nb"><b>Deployment</b><small>버전 교체와 롤백</small>
+    <div class="nb"><b>ReplicaSet</b><small>파드 개수 유지</small>
+     <div class="nb"><b>Pod × 2</b><small>최소 배포 단위. 안의 컨테이너끼리 IP와 localhost를 공유</small><span class="pill on">app: hello-joker</span></div>
+    </div>
+   </div>
+   <div class="hop"><i>↑</i> 라벨로 찾는다 <small>Service는 Deployment를 모르고 파드의 라벨만 본다</small></div>
+   <div class="nb"><b>Service</b><small>바뀌는 파드 IP 앞의 고정 이름과 주소</small><span class="pill">selector app: hello-joker</span></div>
+  </div>
+  ${T(['객체','없으면 생기는 문제','백엔드로 치면'],[['Pod','-','서버 인스턴스 1대'],['ReplicaSet','파드가 지워지면 그대로 끝','오토스케일링 그룹의 desired 개수'],['Deployment','새 버전 배포를 손으로','롤링 배포 파이프라인'],['Service','파드가 새로 뜰 때마다 호출하는 쪽이 IP를 고침','내부 로드밸런서 + DNS'],['ConfigMap / Secret','환경마다 이미지를 다시 빌드','프로필별 설정 파일, 시크릿 저장소'],['Namespace','팀끼리 이름이 겹침','패키지, 스키마']],[0])}
+  <h4>kubectl apply 뒤에 벌어지는 일</h4><ol class="trip"><li><b>API 서버</b> 검증하고 etcd에 저장. created는 여기까지라는 뜻</li><li><b>Deployment</b> 컨트롤러가 ReplicaSet을 만듦</li><li><b>ReplicaSet</b> 컨트롤러가 Pod 객체 2개를 만듦 (Pending)</li><li><b>스케줄러</b> requests를 보고 노드를 고름</li><li><b>kubelet</b> containerd에게 이미지를 받아 띄우라고 함</li><li><b>readiness</b> 통과하면 Service의 전달 대상에 들어감</li></ol>
+  <h4>어디서 멈췄는지가 곧 원인</h4>${T(['보이는 상태','멈춘 단계','흔한 원인'],[['Pending','4','자원 부족, 조건에 맞는 노드 없음'],['ImagePullBackOff','5','이미지 이름 오타, 권한 없음, kind load를 안 함'],['CrashLoopBackOff','5 이후','앱이 뜨자마자 죽기를 반복'],['Running인데 0/1','6','readiness 실패']],[0])}
+  <h4>파드 spec에서 꼭 볼 것</h4>${T(['항목','뜻','넘거나 실패하면'],[['requests','스케줄러가 잡아 두는 자리','자리가 없으면 Pending'],['limits.cpu','CPU 상한','죽지 않고 느려진다 (스로틀링)'],['limits.memory','메모리 상한','죽는다 (OOMKilled)'],['readinessProbe','트래픽을 받을 준비가 됐나','Service 대상에서 빠진다. 재시작은 안 함'],['livenessProbe','살아 있나','컨테이너를 재시작'],['startupProbe','다 떴나','통과 전까지 위 둘을 미룬다. 모델 로딩이 긴 ML 서버에 필요']],[0])}
+  <h4>일의 모양에 따라 고르기</h4>${T(['일의 모양','객체','ML에서는'],[['계속 떠서 요청을 받는다','Deployment','모델 서빙 API'],['한 번 돌고 끝난다','Job','학습, 배치 추론'],['정해진 시각마다 돈다','CronJob','매일 재학습, 피처 집계'],['이름과 디스크가 유지돼야 한다','StatefulSet','DB, 벡터 저장소'],['노드마다 하나씩','DaemonSet','로그 수집기, GPU Device Plugin'],['디스크가 필요하다','PersistentVolumeClaim','학습 데이터, 체크포인트'],['밖에서 HTTP로 들어온다','Ingress / Gateway','추론 API 공개']],[1])}
+  <h4>헷갈리는 것 셋</h4>${L(['<b>Secret은 암호화가 아니다</b>: 기본은 base64 인코딩일 뿐. 읽기 권한(RBAC)과 etcd 암호화를 따로 챙긴다','<b>컨테이너 재시작 ≠ 파드 교체</b>: OOMKilled는 같은 파드에서 컨테이너만 다시 뜬다(RESTARTS 증가). 파드를 지우면 이름과 IP가 다른 새 파드가 생긴다','<b>ConfigMap을 고쳐도 환경변수는 안 바뀐다</b>: 뜰 때 한 번 읽으니 <code>kubectl rollout restart</code>가 필요하다'])}`,
+  b:'오토스케일링 그룹(ReplicaSet) + 롤링 배포(Deployment) + 내부 로드밸런서와 DNS(Service)를 YAML로 선언해 두고, 시스템이 그 상태를 계속 지켜 주는 것.',
+  d:'모델 파일은 어디에 둘까? ConfigMap은 1MiB 제한이 있다. 이미지에 굽기, PVC, 시작할 때 S3에서 받기 중 롤백이 가장 쉬운 건?'}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');

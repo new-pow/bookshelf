@@ -865,6 +865,111 @@ flowchart LR
 
 - ==? 쿠버네티스 Service도 결국 iptables DNAT라면, 4단계 `kubectl port-forward`는 같은 원리일까 다른 원리일까? (힌트 : port-forward는 API 서버를 거치는 터널)==
 
+## 3.3.3 쿠버네티스 객체
+- 한 줄 요약 : 객체는 **"이런 상태여야 한다"를 적어 클러스터에 저장한 기록**. 쿠버네티스는 그 기록과 실제를 계속 비교해서 차이를 메운다
+- 도커와 다른 점 : `docker run`은 "지금 띄워라"는 **명령**이고, `kubectl apply`는 "2개가 떠 있어야 한다"는 **선언**이다. 그래서 파드가 죽어도 사람이 다시 띄울 필요가 없다
+
+### 객체는 모두 같은 모양이다
+| 필드 | 뜻 | 예 |
+| --- | --- | --- |
+| `apiVersion` | 어느 API 그룹의 몇 버전인가 | `apps/v1`, `v1` |
+| `kind` | 객체 종류 | `Deployment` |
+| `metadata` | 이름, 네임스페이스, 라벨 | `name: hello-joker` |
+| `spec` | **원하는 상태**. 내가 쓴다 | `replicas: 2` |
+| `status` | **실제 상태**. 쿠버네티스가 쓴다 | `readyReplicas: 1` |
+
+- `spec`과 `status`가 다르면 컨트롤러가 움직인다. 이 반복을 **조정 루프(reconcile loop)** 라고 한다
+- ConfigMap, Secret처럼 `spec` 대신 `data`를 쓰는 예외도 있다
+
+### 앱 하나를 띄우는 객체들
+```mermaid
+flowchart TB
+  D["Deployment<br/>버전 교체와 롤백"] -->|만든다| R["ReplicaSet<br/>개수 유지"]
+  R -->|만든다| P1["Pod 1"]
+  R -->|만든다| P2["Pod 2"]
+  S["Service<br/>고정 주소"] -.->|라벨로 찾는다| P1
+  S -.->|라벨로 찾는다| P2
+  C["ConfigMap / Secret"] -.->|환경변수, 파일| P1
+  C -.-> P2
+```
+
+| 객체 | 하는 일 | 없으면 생기는 문제 | 백엔드로 치면 |
+| --- | --- | --- | --- |
+| Pod | 컨테이너를 1개 이상 묶은 **최소 배포 단위**. 안에서는 IP와 localhost를 공유한다 | - | 서버 인스턴스 1대 |
+| ReplicaSet | 파드 개수를 N개로 유지 | 파드가 지워지면 그대로 끝 | 오토스케일링 그룹의 desired 개수 |
+| Deployment | ReplicaSet을 갈아 끼우며 롤링 업데이트, 롤백 | 새 버전 배포를 손으로 해야 한다 | 배포 파이프라인의 롤링 배포 |
+| Service | 바뀌는 파드 IP 앞에 **고정 이름과 주소**를 둔다 | 파드가 새로 뜰 때마다 호출하는 쪽이 IP를 고쳐야 한다 | 내부 로드밸런서 + DNS |
+| ConfigMap / Secret | 설정과 비밀값을 이미지 밖으로 뺀다 | 환경마다 이미지를 다시 빌드 | `application-{profile}.yml`, 시크릿 저장소 |
+| Namespace | 객체의 이름과 권한, 자원 할당량을 나누는 구역 | 팀끼리 이름이 겹친다 | 패키지, 스키마 |
+
+- 파드를 직접 만드는 일은 거의 없다. Deployment만 쓰면 ReplicaSet과 Pod는 따라온다
+
+### 객체끼리는 이름이 아니라 라벨로 이어진다
+```yaml
+kind: Deployment
+spec:
+  selector:
+    matchLabels: {app: hello-joker}   # ② 이 라벨이 붙은 파드를 내가 관리
+  template:
+    metadata:
+      labels: {app: hello-joker}      # ① 파드에 붙는 라벨
+---
+kind: Service
+spec:
+  selector: {app: hello-joker}        # ③ 이 라벨이 붙은 파드로 트래픽 전달
+```
+- Service는 Deployment를 모른다. **파드의 라벨만** 본다
+- ③에 오타가 나도 `apply`는 성공한다. 대신 연결된 파드가 0개라 요청이 실패한다 → `kubectl get endpointslices`로 확인
+- ①과 ②가 다르면 Deployment 생성이 거부된다
+
+### `kubectl apply` 뒤에 벌어지는 일
+1. kubectl이 YAML을 **API 서버**에 보내고, API 서버가 검증한 뒤 **etcd**에 저장한다. 여기까지가 `created`의 뜻이다. 파드가 떴다는 뜻이 아니다
+2. Deployment 컨트롤러가 ReplicaSet을 만든다
+3. ReplicaSet 컨트롤러가 Pod 객체 2개를 만든다. 아직 노드가 없어서 `Pending`
+4. **스케줄러**가 `requests`를 보고 자리가 있는 노드를 고른다
+5. 그 노드의 **kubelet**이 containerd에게 이미지를 받아 컨테이너를 띄우라고 한다
+6. readiness 프로브를 통과하면 Service의 전달 대상에 들어간다
+
+- 어디서 멈췄는지가 곧 원인이다
+
+| 보이는 상태 | 멈춘 곳 | 흔한 원인 |
+| --- | --- | --- |
+| `Pending` | 4 | 자원 부족, 조건에 맞는 노드 없음 |
+| `ImagePullBackOff` | 5 | 이미지 이름 오타, 권한 없음, kind에 `kind load`를 안 함 |
+| `CrashLoopBackOff` | 5 이후 | 앱이 뜨자마자 죽기를 반복 |
+| `Running`인데 `0/1` | 6 | readiness 실패 |
+
+### 파드 spec에서 꼭 볼 것
+| 항목 | 뜻 | 넘거나 실패하면 |
+| --- | --- | --- |
+| `requests` | 스케줄러가 잡아 두는 자리 | 자리가 없으면 `Pending` |
+| `limits.cpu` | CPU 상한 | 죽지 않고 **느려진다**(스로틀링) |
+| `limits.memory` | 메모리 상한 | **죽는다**(`OOMKilled`) |
+| `readinessProbe` | 트래픽을 받을 준비가 됐나 | Service 대상에서 빠진다. 재시작은 안 한다 |
+| `livenessProbe` | 살아 있나 | 컨테이너를 재시작한다 |
+| `startupProbe` | 다 떴나 | 통과 전까지 위 둘을 미룬다. 한도까지 실패하면 재시작 |
+
+- ML 서버는 모델 로딩이 길다. liveness만 걸면 **로딩 중에 재시작되기를 반복**할 수 있으니 `startupProbe`로 시간을 벌어 준다
+
+### 일의 모양에 따라 고르는 객체
+| 일의 모양 | 객체 | ML에서는 |
+| --- | --- | --- |
+| 계속 떠서 요청을 받는다 | Deployment | 모델 서빙 API |
+| 한 번 돌고 끝난다 | Job | 학습, 배치 추론 |
+| 정해진 시각마다 돈다 | CronJob | 매일 재학습, 피처 집계 |
+| 이름과 디스크가 유지돼야 한다 | StatefulSet | DB, 벡터 저장소 |
+| 노드마다 하나씩 | DaemonSet | 로그 수집기, GPU Device Plugin |
+| 디스크가 필요하다 | PersistentVolumeClaim | 학습 데이터, 체크포인트 |
+| 클러스터 밖에서 HTTP로 들어온다 | Ingress / Gateway | 추론 API 공개 |
+
+### 헷갈리는 것 셋
+- **Secret은 암호화가 아니다** : 기본은 base64 인코딩일 뿐이라 누구나 풀 수 있다. 읽기 권한(RBAC)과 etcd 암호화를 따로 챙겨야 한다
+- **컨테이너 재시작과 파드 교체는 다르다** : liveness 실패나 OOMKilled는 같은 파드 안에서 컨테이너만 다시 뜬다(`RESTARTS` 증가). 파드를 지우면 이름과 IP가 다른 **새 파드**가 생긴다
+- **ConfigMap을 고쳐도 환경변수는 안 바뀐다** : 환경변수는 컨테이너가 뜰 때 한 번 읽는다. `kubectl rollout restart`가 필요하다
+
+- ==? 모델 파일은 어느 객체에 둘까? ConfigMap은 1MiB 제한이 있다. 이미지에 굽기, PVC, 시작할 때 S3에서 받기 중 롤백이 가장 쉬운 건?==
+- ==? 학습 Job이 10시간째에 노드 장애로 죽으면 Job은 처음부터 다시 돌린다. 체크포인트는 누구 책임일까?==
+
 ## 참고 자료
 - [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html)
 - [컨테이너 이미지 층 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/image-layers.html) : 층 공유·층 순서·콜드 스타트를 그림과 시뮬레이션으로
