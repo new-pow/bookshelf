@@ -242,6 +242,17 @@ const Q=[
   <h4>헷갈리는 것 셋</h4>${L(['<b>Secret은 암호화가 아니다</b>: 기본은 base64 인코딩일 뿐. 읽기 권한(RBAC)과 etcd 암호화를 따로 챙긴다','<b>컨테이너 재시작 ≠ 파드 교체</b>: OOMKilled는 같은 파드에서 컨테이너만 다시 뜬다(RESTARTS 증가). 파드를 지우면 이름과 IP가 다른 새 파드가 생긴다','<b>ConfigMap을 고쳐도 환경변수는 안 바뀐다</b>: 뜰 때 한 번 읽으니 <code>kubectl rollout restart</code>가 필요하다'])}`,
   b:'오토스케일링 그룹(ReplicaSet) + 롤링 배포(Deployment) + 내부 로드밸런서와 DNS(Service)를 YAML로 선언해 두고, 시스템이 그 상태를 계속 지켜 주는 것.',
   d:'모델 파일은 어디에 둘까? ConfigMap은 1MiB 제한이 있다. 이미지에 굽기, PVC, 시작할 때 S3에서 받기 중 롤백이 가장 쉬운 건?'}
+ ,{q:'실습 이미지가 1GB가 넘는데, 어떻게 줄이나?',
+  src:'3장 실습: 농담 하나 돌려주는 FastAPI 앱 이미지 hello-joker:v1이 1.02GB',
+  a:'docker history로 큰 층부터 찾아서, 실행에 필요 없는 것을 뺀다. 앱 코드는 그대로 두고 1.02GB → 274MB로 약 73% 줄었다.',
+  body:`${T(['크기','v1','v2','감소'],[['DISK USAGE<br>로컬 디스크에서 차지','1.02GB','274MB','약 73%'],['CONTENT SIZE<br>레지스트리와 주고받는 압축본','237MB','59.6MB','약 75%']],[2])}
+  <h4>어느 층이 큰가 (docker history)</h4>${T(['층','v1','v2','한 일'],[['베이스 python:3.12-slim','약 160MB','약 160MB','유지'],['apt-get build-essential','<b>359MB</b>','-','삭제. 컴파일러 없이도 설치가 된다'],['pip 업그레이드','21.1MB','-','삭제. 베이스에 pip이 이미 있다'],['pip install -r requirements.txt','45.5MB','55.1MB','유지'],['COPY . /app','<b>196MB</b>','20.5kB','.dockerignore로 .venv(24MB), .venv-1(164MB) 제외']],[2])}
+  <p style="margin:8px 0 0">층을 다 더하면 v1은 약 780MB인데 DISK USAGE는 1.02GB다. 이 환경에서는 <b>푼 층 + 압축본</b>을 합쳐서 보여 주기 때문.</p>
+  <h4>고친 것 두 가지</h4>${L(['<b>.dockerignore 추가</b>: COPY . /app이 맥용 가상환경까지 통째로 복사하고 있었다. 리눅스 컨테이너에서는 쓸 수도 없는 파일','<b>build-essential 삭제</b>: C 확장을 직접 컴파일할 때만 필요하다. 미리 컴파일된 wheel이 있으면 없어도 된다. 빌드에서 gcc를 못 찾는다는 오류가 나면 그때 넣는다','컴파일러가 꼭 필요하면 <b>멀티 스테이지 빌드</b>로 빌드 단계에만 두고 결과물만 옮긴다'])}
+  <h4>빌드 로그로 확인하는 법</h4>${T(['로그','안 고쳐졌을 때','고쳐졌을 때'],[['load .dockerignore','2B (파일 없음)','97B'],['단계 수','[1/8]','[1/6]'],['CACHED','전부 (v1 층을 재사용)','WORKDIR까지만. 아래 층이 바뀌어 그 위는 새로 쌓는다']],[0])}
+  <h4>실습에서 걸린 함정</h4>${L(['파일을 고치지 않고 <code>-t hello-joker:v2</code>로 빌드하면 v1에 새 이름표만 붙는다. 처음 만든 v2는 1.02GB 그대로였다','줄인 뒤에는 앱이 뜨는지 꼭 확인한다: <code>docker run --rm -p 8084:8083 hello-joker:v2</code> → <code>curl localhost:8084</code> 응답 200'])}`,
+  b:'운영 이미지에 JDK, Gradle, 로컬 build 폴더까지 넣던 것을 JRE와 jar만 남긴 것. 새 노드가 받을 양이 줄어 콜드 스타트도 짧아진다.',
+  d:'ML 이미지에서는 PyTorch와 CUDA가 수 GB라 이 방법만으로는 부족하다. 우리 추론 이미지에서 가장 큰 층은 무엇일까?'}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');

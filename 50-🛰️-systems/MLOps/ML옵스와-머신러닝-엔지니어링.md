@@ -865,6 +865,65 @@ flowchart LR
 
 - ==? 쿠버네티스 Service도 결국 iptables DNAT라면, 4단계 `kubectl port-forward`는 같은 원리일까 다른 원리일까? (힌트 : port-forward는 API 서버를 거치는 터널)==
 
+## 질문: 실습 이미지가 1GB가 넘는데, 어떻게 줄이나?
+- 상황 : 농담 하나 돌려주는 FastAPI 앱 이미지 `hello-joker:v1`이 1.02GB
+- 한 줄 답 : `docker history`로 **큰 층부터 찾아서, 실행에 필요 없는 것을 뺀다**. 앱 코드는 그대로 두고 1.02GB → 274MB (약 73% 감소)
+
+| | v1 | v2 | 감소 |
+| --- | --- | --- | --- |
+| `DISK USAGE` (로컬 디스크에서 차지) | 1.02GB | 274MB | 약 73% |
+| `CONTENT SIZE` (압축본. 레지스트리와 주고받는 크기) | 237MB | 59.6MB | 약 75% |
+
+### 어느 층이 큰가 (`docker history`)
+| 층 | v1 | v2 | 한 일 |
+| --- | --- | --- | --- |
+| 베이스 `python:3.12-slim` | 약 160MB | 약 160MB | 유지 |
+| `apt-get install build-essential` | **359MB** | - | 삭제. 컴파일러 없이도 설치가 된다 |
+| `pip install --upgrade pip` | 21.1MB | - | 삭제. 베이스에 pip이 이미 있다 |
+| `pip install -r requirements.txt` | 45.5MB | 55.1MB | 유지 |
+| `COPY . /app` | **196MB** | 20.5kB | `.dockerignore`로 `.venv`(24MB), `.venv-1`(164MB) 제외 |
+
+- 층을 다 더하면 v1은 약 780MB인데 `DISK USAGE`는 1.02GB다. 이 환경에서는 **푼 층 + 압축본**을 합쳐서 보여 주기 때문
+
+### 고친 것 두 가지
+1. `.dockerignore` 추가 : `COPY . /app`이 폴더를 통째로 복사해서 맥용 가상환경까지 들어갔다. 리눅스 컨테이너에서는 쓸 수도 없는 파일이다
+
+```
+.venv
+.venv-1
+__pycache__
+*.pyc
+.dockerignore
+Dockerfile
+```
+
+2. Dockerfile에서 `apt-get` 블록과 pip 업그레이드 줄 삭제
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt /app/requirements.txt
+RUN pip3 install --no-cache-dir -r requirements.txt
+COPY . /app
+```
+
+- `build-essential`은 C 확장을 **직접 컴파일할 때만** 필요하다. 미리 컴파일된 wheel이 있는 패키지는 없어도 된다. 빼고 빌드했을 때 `gcc`를 못 찾는다는 오류가 나면 그때 넣으면 된다
+- 컴파일러가 꼭 필요하면 **멀티 스테이지 빌드**로 빌드 단계에만 두고, 결과물만 최종 이미지로 옮긴다
+
+### 빌드 로그로 제대로 고쳐졌는지 보는 법
+| 로그 | 안 고쳐졌을 때 | 고쳐졌을 때 |
+| --- | --- | --- |
+| `load .dockerignore` → `transferring context` | 2B (파일 없음) | 97B |
+| 단계 수 | `[1/8]` | `[1/6]` |
+| `CACHED` | 전부 (v1 층을 재사용) | `WORKDIR`까지만. 아래 층이 바뀌어 그 위는 새로 쌓는다 |
+
+- 파일을 고치지 않고 `-t hello-joker:v2`로 빌드하면 **v1에 새 이름표만 붙는다**. 실제로 처음 만든 v2가 1.02GB였다
+- 줄인 뒤에는 앱이 그대로 뜨는지 확인한다 : `docker run --rm -p 8084:8083 hello-joker:v2` → `curl localhost:8084` 응답 200
+
+- 백엔드로 치면 : 운영 이미지에 JDK, Gradle, 로컬 `build/` 폴더까지 넣던 것을 JRE와 jar만 남긴 것
+- 왜 중요한가 : 새 노드는 압축본을 받아야 파드를 띄운다. 237MB → 60MB면 콜드 스타트의 '이미지 받기' 단계가 그만큼 준다
+- ==? ML 이미지에서는 PyTorch와 CUDA가 수 GB라 이 방법만으로는 부족하다. 우리 추론 이미지에서 가장 큰 층은 무엇일까?==
+
 ## 3.3.3 쿠버네티스 객체
 - 한 줄 요약 : 객체는 **"이런 상태여야 한다"를 적어 클러스터에 저장한 기록**. 쿠버네티스는 그 기록과 실제를 계속 비교해서 차이를 메운다
 - 도커와 다른 점 : `docker run`은 "지금 띄워라"는 **명령**이고, `kubectl apply`는 "2개가 떠 있어야 한다"는 **선언**이다. 그래서 파드가 죽어도 사람이 다시 띄울 필요가 없다
