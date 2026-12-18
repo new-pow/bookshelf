@@ -12,8 +12,8 @@ _133 TILs and counting..._
 
 ## 3 most recent TILs
 
-- [bookshelf](CLAUDE.md) - 2026-12-18
 - [📕 카프카 핵심 가이드 (2판)](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kafka/%EC%B9%B4%ED%94%84%EC%B9%B4-%ED%95%B5%EC%8B%AC-%EA%B0%80%EC%9D%B4%EB%93%9C.md) - 2026-12-18
+- [bookshelf](CLAUDE.md) - 2026-12-18
 - [📕 ML옵스와 머신러닝 엔지니어링](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/ML%EC%98%B5%EC%8A%A4%EC%99%80-%EB%A8%B8%EC%8B%A0%EB%9F%AC%EB%8B%9D-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md) - 2026-12-18
 
 
