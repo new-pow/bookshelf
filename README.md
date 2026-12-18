@@ -6,15 +6,15 @@ If you're interested in more in-depth discussions, check out [my blog][1].
 Feel free to explore the most recent writeups below this README.
 
 
-_132 TILs and counting..._
+_133 TILs and counting..._
 
 ---
 
 ## 3 most recent TILs
 
-- [2024 Women Tech Week](80-%F0%9F%93%88-career/Attendent/2024-Women-Tech-Week.md) - 2026-12-17
-- [여성 엔지니어로 성장하기](80-%F0%9F%93%88-career/Attendent/2024-wtw/section2.md) - 2026-12-17
-- [1강. 운영체제 소개](50-%F0%9F%9B%B0%EF%B8%8F-systems/OS/operation-system-2025/note1.md) - 2026-12-17
+- [bookshelf](CLAUDE.md) - 2026-12-18
+- [📕 카프카 핵심 가이드 (2판)](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kafka/%EC%B9%B4%ED%94%84%EC%B9%B4-%ED%95%B5%EC%8B%AC-%EA%B0%80%EC%9D%B4%EB%93%9C.md) - 2026-12-18
+- [Python을 이용한 개인화 추천시스템](50-%F0%9F%9B%B0%EF%B8%8F-systems/RecommenderSystems/recommend-system-with-python.md) - 2026-12-17
 
 
 ## Categories
@@ -256,6 +256,12 @@ _132 TILs and counting..._
 - [📖 8. 인덱스](50-%F0%9F%9B%B0%EF%B8%8F-systems/Database/real-mysql/real-mysql_8-%EC%9D%B8%EB%8D%B1%EC%8A%A4.md)
 
 </details>
+
+</details>
+<details>
+<summary><strong>Kafka</strong></summary>
+
+- [📕 카프카 핵심 가이드 (2판)](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kafka/%EC%B9%B4%ED%94%84%EC%B9%B4-%ED%95%B5%EC%8B%AC-%EA%B0%80%EC%9D%B4%EB%93%9C.md)
 
 </details>
 <details>
