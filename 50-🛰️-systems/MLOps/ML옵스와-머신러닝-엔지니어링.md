@@ -1,9 +1,21 @@
 # 📕 ML옵스와 머신러닝 엔지니어링
 - 지은이 : TODO
 - 읽은 기간 : TODO
-> 인터랙티브 버전: https://new-pow.github.io/bookshelf/pages/ (1~3장 그림·Q&A 페이지 모음, 1~2장 Q&A: https://new-pow.github.io/bookshelf/pages/mlops/qa-ch1-2.html)
+## 인터랙티브 페이지
+> 스터디 공유용으로 발행한 HTML 페이지. 모음: https://new-pow.github.io/bookshelf/pages/
+
+| 장 | 페이지 | 한 줄 요약 |
+| --- | --- | --- |
+| 1장 | [ML옵스 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/ch1-overview.html) | ML 수명주기 고리와 DevOps와의 차이, 용어를 백엔드 개념에 빗대 정리 |
+| 1장 | [피처 스토어 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/feature-store.html) | 학습-서빙 불일치와 시점 기준 조인을 슬라이더로 |
+| 2장 | [2장 ML옵스란 무엇인가](https://new-pow.github.io/bookshelf/pages/mlops/ch2-route-map.html) | 수명주기 노선도에서 개념을 눌러 보는 2장 정리 |
+| 1~2장 | [스터디 Q&A, 1~2장](https://new-pow.github.io/bookshelf/pages/mlops/qa-ch1-2.html) | 질문 16개와 답, 확인 문제 |
+| 3장 | [3장 쿠버네티스 위에서 애플리케이션 구축하기](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html) | 컨테이너·FastAPI·GPU·콜드 스타트 질문과 답 |
+| 3장 | [컨테이너 이미지 층 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/image-layers.html) | 층 캐싱·층 공유·콜드 스타트를 그림과 시뮬레이션으로 |
+| 3장 실습 | [맥 컨테이너 실습 환경](https://new-pow.github.io/bookshelf/pages/mlops/mac-container.html) | colima VM부터 파드까지의 층 구조와 docker.sock 오류 |
 ---
 # 1장. ML옵스와 머신러닝 엔지니어링 시작하기
+> 📎 인터랙티브: [스터디 Q&A, 1~2장](https://new-pow.github.io/bookshelf/pages/mlops/qa-ch1-2.html)
 ## 요약
 > 머신러닝 수명주기는 머신러닝 프로젝트를 프로덕션 환경에서 까지 자신있게 이끌어나갈 수 있는 프레임워크를 제공한다.
 >
@@ -14,6 +26,7 @@
 다만 미리 기반 지식을 더 알아야하지 않나..... ㅜ
 
 ## ML옵스란?
+> 📎 인터랙티브: [ML옵스 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/ch1-overview.html)
 - 모델을 한 번 만들고 끝내지 않고, 아래 고리를 **자동으로, 재현 가능하게** 굴리는 것
 	- 데이터 수집 → 데이터 준비 → 학습·실험 → 검증·등록 → 배포·서빙 → 모니터링 → (드리프트 감지 시) 재학습 → 다시 처음으로
 - DevOps와 다른 점
@@ -34,6 +47,7 @@
 | 백엔드로 치면 | 기능 개발 | 배포 파이프라인 + 운영 |
 
 ## 피처 스토어
+> 📎 인터랙티브: [피처 스토어 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/feature-store.html)
 - 피처 계산을 **한 곳에서 정의**하고, 같은 값을 두 저장소에 채운다
 	- **오프라인 저장소** : 이력을 쌓아 둠 → 학습용
 	- **온라인 저장소** : 최신 값만 빠르게 → 서빙용 (Redis 등)
@@ -156,6 +170,7 @@
 
 ---
 # 2장. ML옵스란 무엇인가
+> 📎 인터랙티브: [2장 ML옵스란 무엇인가](https://new-pow.github.io/bookshelf/pages/mlops/ch2-route-map.html)
 ## 요약
 > 머신러닝의 가치는 시간이 지남에 따라 지속적으로 개선되는 폐쇄 루프의 일부가 될 때 비로소 발현된다
 >
@@ -497,6 +512,7 @@ print(study.best_params)
 - [2장 ML옵스란 무엇인가](https://new-pow.github.io/bookshelf/pages/mlops/ch2-route-map.html)
 
 # 3장. 쿠버네티스 위에서 애플리케이션 구축하기
+> 📎 인터랙티브: [3장 질문과 답](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html)
 ## 요약
 > 컨테이너화란 애플리케이션을 의존성과 함께 패키징하여 거의 모든 컴퓨팅 환경에서 실행될 수 있도록 보정하는 과정
 
@@ -630,6 +646,7 @@ print(study.best_params)
 - ==? GPU는 비싸고 파드 하나가 통째로 잡는다. 작은 모델 여러 개는 GPU를 나눠 쓸까(MIG, time-slicing), CPU 추론으로 충분할까?==
 
 ## 질문: ML 이미지는 수 GB인데, 이미지 크기와 콜드 스타트는 어떻게 관리하나?
+> 📎 인터랙티브: [컨테이너 이미지 층 한눈에](https://new-pow.github.io/bookshelf/pages/mlops/image-layers.html)
 - 첫 질문(컨테이너와 OS)의 토론거리에서 이어짐
 - 한 줄 답 : 크기를 줄이는 것만으로는 부족하다. **① 무거운 층은 노드에 미리 깔아 두고 ② 모델 가중치는 이미지에서 빼고 ③ 아예 차갑게 시작하지 않도록 따뜻한 파드를 남겨 둔다**
 
@@ -800,6 +817,7 @@ print(study.best_params)
 - 비유 : 회사 사무실(VM) 안에 칸막이 방(컨테이너)이 있고, 각 방에 내선 번호가 있다. 외부에서 대표 번호로 걸면 누군가 내선으로 **돌려 줘야** 방까지 간다. `-p`가 "대표 번호 8083으로 오면 이 방 8083으로 돌려라"는 설정
 
 ### 맥에서는 한 겹이 더 있다
+> 📎 인터랙티브: [맥 컨테이너 실습 환경](https://new-pow.github.io/bookshelf/pages/mlops/mac-container.html)
 - 맥에는 리눅스 커널이 없어서 도커는 colima VM 안에서 돈다 → 맥과 컨테이너 사이에 **경계가 두 개**
 
 ```mermaid
