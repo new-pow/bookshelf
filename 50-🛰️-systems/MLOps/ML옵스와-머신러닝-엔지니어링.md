@@ -1344,6 +1344,19 @@ flowchart TB
 - 백엔드로 치면 : ClusterIP는 사내 전용 주소, NodePort는 서버마다 직접 연 포트, LoadBalancer는 그 앞의 L4 로드밸런서. Ingress는 맨 앞의 Nginx나 API 게이트웨이
 - ==? 모델이 10개라면 입구 하나에서 경로로 나눌까, 모델마다 로드밸런서를 둘까?==
 
+### NodePort 서비스인데 EXTERNAL-IP가 왜 none일까?
+> **정상이다.** EXTERNAL-IP는 주로 로드밸런서가 받아 온 바깥 주소를 적는 칸이다. NodePort는 노드의 IP를 그대로 쓰므로 새 주소를 받지 않는다.
+
+| 타입 | EXTERNAL-IP | 부르는 주소 |
+| --- | --- | --- |
+| ClusterIP | `<none>` | 클러스터 안에서 `서비스이름:port` |
+| NodePort | `<none>` | `노드IP:nodePort` |
+| LoadBalancer | 만드는 중이면 `<pending>`, 끝나면 주소 | 그 주소의 `port` |
+
+- LoadBalancer가 계속 `<pending>`이면 로드밸런서를 만들어 줄 주체가 없는 것이다. kind 같은 로컬 클러스터는 따로 설치해야 한다
+- 맥의 kind는 노드가 VM 안의 컨테이너라 `노드IP:nodePort`도 맥에서 바로 안 열린다. 포트 매핑을 해 두지 않았다면 `kubectl port-forward`로 확인한다
+- 백엔드로 치면 : 서버의 포트만 열어 둔 상태. 앞단에 로드밸런서를 신청하지 않았으니 받은 주소도 없다
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
