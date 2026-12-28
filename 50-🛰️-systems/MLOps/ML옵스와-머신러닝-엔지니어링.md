@@ -518,6 +518,28 @@ print(study.best_params)
 
 ## 느낀 점
 
+## 스터디 토론거리 추천
+> 지금까지의 질문 중 답이 하나로 정해지지 않는 것만 골랐다. 시간이 짧으면 1, 2, 5번부터. 1번은 경험담으로 시작하기 쉽고, 2번과 5번은 자기 팀 상황에 따라 답이 갈린다.
+
+1. ==? 서버 개발자는 쿠버네티스를 어디까지 알아야 할까?==
+	- 갈리는 지점 : YAML만 쓸 줄 알면 된다는 쪽과, 장애 때 DNS, Service, 파드 중 어디서 막혔는지 짚을 줄 알아야 한다는 쪽. 각자 겪은 장애로 이야기하기 좋다
+	- 관련 질문 : [12](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q12), [21](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q21), [31](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q31), [32](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q32)
+2. ==? 모델은 백엔드 안에서 돌릴까, 모델 서버를 따로 둘까?==
+	- 갈리는 지점 : 안에 두면 네트워크 호출이 없고 배포가 하나다. 따로 두면 모델만 교체하고 GPU도 따로 늘릴 수 있다. 누가 운영할지도 갈린다
+	- 관련 질문 : [02](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q2), [08](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q8)
+3. ==? 모델 파일은 이미지에 넣을까, 시작할 때 받을까?==
+	- 갈리는 지점 : 넣으면 버전과 롤백이 이미지 하나로 끝나지만 이미지가 커진다. 밖에서 받으면 교체는 가볍지만 시작할 때 저장소에 의존한다
+	- 관련 질문 : [05](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q5), [07](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q7), [14](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q14)
+4. ==? 개발과 운영은 네임스페이스로 나눌까, 클러스터로 나눌까?==
+	- 갈리는 지점 : 네임스페이스는 싸고 간편하지만 노드와 컨트롤 플레인을 함께 쓴다. 클러스터를 나누면 사고가 번지지 않지만 비용과 관리할 것이 는다
+	- 관련 질문 : [34](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q34)
+5. ==? 비밀값 관리는 언제 Secret만으로 부족해질까?==
+	- 갈리는 지점 : 교체 주기, 접근 기록, 클러스터 수 중 무엇이 Vault류를 들이는 기준이 될까. 도구를 하나 더 운영하는 부담과 견준다
+	- 관련 질문 : [22](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q22), [35](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q35)
+6. ==? 모델 한두 개를 서비스에 붙이는 정도라면 EKS가 필요할까?==
+	- 갈리는 지점 : ECS로 버티다 옮기는 비용과, 처음부터 EKS를 운영하는 비용 중 무엇이 클까. 팀 규모와 ML 도구가 쿠버네티스를 요구하는지가 기준이 된다
+	- 관련 질문 : [23](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q23), [24](https://new-pow.github.io/bookshelf/pages/mlops/ch3-qa.html#q24)
+
 ## 질문: 컨테이너와 OS 사이에는 무엇이 인터페이스로 있나? 왜 동일한 표준이 될 수 있나?
 - 한 줄 답 : 인터페이스는 **리눅스 커널의 시스템 콜(syscall)**. 컨테이너는 자기 OS가 없고 호스트 커널을 같이 쓴다. 표준이 되는 건 **① 커널 syscall이 수십 년간 하위 호환을 지켜 왔고 ② 그 위의 이미지·실행 방식을 OCI가 표준으로 정했기 때문**
 

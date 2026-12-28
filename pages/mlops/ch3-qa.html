@@ -106,6 +106,17 @@ td.hot{color:var(--red);font-weight:700}
 <section class="band disc"><div class="wrap">
   <p class="chap">스터디 토론거리</p>
   <p style="color:var(--mute);margin:0">답이 하나로 정해지지 않아서 같이 이야기해 볼 것들이에요.</p>
+  <h3 style="margin:24px 0 0">먼저 이야기해 볼 여섯 가지</h3>
+  <p style="color:var(--mute);margin:8px 0 0">시간이 짧으면 1, 2, 5번부터. 1번은 경험담으로 시작하기 쉽고, 2번과 5번은 자기 팀 상황에 따라 답이 갈린다.</p>
+  <ol id="picks">
+    <li><b>서버 개발자는 쿠버네티스를 어디까지 알아야 할까?</b><br>YAML만 쓸 줄 알면 된다는 쪽과, 장애 때 DNS, Service, 파드 중 어디서 막혔는지 짚을 줄 알아야 한다는 쪽. 각자 겪은 장애로 이야기하기 좋다<br><a href="#q12">→ 12</a> <a href="#q21">→ 21</a> <a href="#q31">→ 31</a> <a href="#q32">→ 32</a></li>
+    <li><b>모델은 백엔드 안에서 돌릴까, 모델 서버를 따로 둘까?</b><br>안에 두면 네트워크 호출이 없고 배포가 하나다. 따로 두면 모델만 교체하고 GPU도 따로 늘릴 수 있다. 누가 운영할지도 갈린다<br><a href="#q2">→ 02</a> <a href="#q8">→ 08</a></li>
+    <li><b>모델 파일은 이미지에 넣을까, 시작할 때 받을까?</b><br>넣으면 버전과 롤백이 이미지 하나로 끝나지만 이미지가 커진다. 밖에서 받으면 교체는 가볍지만 시작할 때 저장소에 의존한다<br><a href="#q5">→ 05</a> <a href="#q7">→ 07</a> <a href="#q14">→ 14</a></li>
+    <li><b>개발과 운영은 네임스페이스로 나눌까, 클러스터로 나눌까?</b><br>네임스페이스는 싸고 간편하지만 노드와 컨트롤 플레인을 함께 쓴다. 클러스터를 나누면 사고가 번지지 않지만 비용과 관리할 것이 는다<br><a href="#q34">→ 34</a></li>
+    <li><b>비밀값 관리는 언제 Secret만으로 부족해질까?</b><br>교체 주기, 접근 기록, 클러스터 수 중 무엇이 Vault류를 들이는 기준이 될까. 도구를 하나 더 운영하는 부담과 견준다<br><a href="#q22">→ 22</a> <a href="#q35">→ 35</a></li>
+    <li><b>모델 한두 개를 서비스에 붙이는 정도라면 EKS가 필요할까?</b><br>ECS로 버티다 옮기는 비용과, 처음부터 EKS를 운영하는 비용 중 무엇이 클까. 팀 규모와 ML 도구가 쿠버네티스를 요구하는지가 기준이 된다<br><a href="#q23">→ 23</a> <a href="#q24">→ 24</a></li>
+  </ol>
+  <h3 style="margin:32px 0 0">질문마다 남긴 토론거리</h3>
   <ol id="disc"></ol>
   <p class="foot">이전 장: <a href="qa-ch1-2.html">ML옵스 스터디 Q&amp;A, 1~2장</a> · <a href="ch2-route-map.html">2장 노선도</a> · <a href="ch1-overview.html">ML옵스 한눈에</a></p>
 </div></section>
