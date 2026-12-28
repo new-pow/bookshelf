@@ -7,6 +7,6 @@ metadata:
 spec:
   containers:
     - name: hello-joker
-  image: newpow/hello-joker:v2
-  ports:
-    - containerPort: 8083
+      image: newpow/hello-joker:v2
+      ports:
+        - containerPort: 8083
