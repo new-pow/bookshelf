@@ -70,6 +70,7 @@ h1{font-family:'Archivo','Noto Sans KR',sans-serif;font-stretch:112%;font-weight
 .qa h4{font-size:15px;margin:18px 0 6px}
 .qa ul{margin:0;padding-left:20px}.qa li{margin-bottom:5px}
 table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 4px}
+td{overflow-wrap:anywhere}
 th,td{text-align:start;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{border-bottom:2px solid var(--ink);font-weight:700}
 td.hot{color:var(--red);font-weight:700}
@@ -461,6 +462,12 @@ const Q=[
   <h4>알아 둘 것</h4>
   ${L(["파드를 고르는 것은 <b>연결을 열 때 한 번</b>이다. 노드가 그 선택을 기억해서(conntrack) 같은 연결의 다음 요청은 같은 파드로 간다", "DNS도 매번 묻지는 않을 수 있다. 앱이나 런타임이 결과를 캐시하거나, 연결을 재사용하면 1번을 건너뛴다"])}`,
   b:"커넥션 풀과 같다. 연결을 열 때 서버가 정해지고, 그 연결을 쓰는 동안은 계속 그 서버로 간다."}
+ ,{q:"kubectl run의 --image와 -- sh는 무슨 뜻일까?",src:"3.3.4 네트워킹과 서비스",
+  a:"<b>curl이 들어 있는 이미지로 임시 파드를 띄우고, 그 안에서 셸을 실행하라</b>는 뜻이다. --image는 무엇으로 띄울지, -- 뒤는 띄운 다음 무엇을 실행할지다.",
+  body:`${T(["부분", "뜻"],[["run curl-test", "curl-test라는 이름의 파드를 하나 만든다"], ["--rm", "셸에서 나오면 파드를 지운다"], ["-it", "내 터미널을 파드 안의 셸에 연결한다"], ["--image=curlimages/curl:latest", "쓸 이미지. curlimages는 도커 허브 계정, curl은 저장소, latest는 태그"], ["--", "여기까지가 kubectl 옵션이고, 뒤는 컨테이너에 넘길 것이라는 구분선"], ["sh", "컨테이너 안에서 실행할 셸"]],[0])}
+  <h4>알아 둘 것</h4>
+  ${L(["앱 파드가 아니라 임시 파드를 쓰는 이유 : ClusterIP는 클러스터 안에서만 통해서, 안에 들어가 부를 자리가 필요하다", "앱 이미지에는 curl이나 셸이 없을 수 있어 도구가 든 이미지를 따로 쓴다", "sh 대신 curl 명령을 바로 넣으면 셸에 들어가지 않고 한 번만 부르고 끝난다", "연습에서는 latest도 괜찮지만 운영에서는 버전을 적는다. latest는 언제 받았는지에 따라 내용이 다르다"])}`,
+  b:"docker run --rm -it curlimages/curl:latest sh와 같다. 다른 점은 내 컴퓨터가 아니라 클러스터 안에서 뜬다는 것이다."}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');
