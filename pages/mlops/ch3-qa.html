@@ -337,6 +337,16 @@ const Q=[
   ${L(["<b>\"나중에 커질 테니 미리 EKS\"</b>: 이미지는 그대로 쓸 수 있으니 필요할 때 옮겨도 된다. 배포 설정, 권한, 네트워크는 다시 짜야 한다", "<b>\"ECS가 싸니까 ECS\"</b>: 이미 EKS가 있는데 ECS를 따로 만들면 배포, 모니터링, 권한 관리가 두 벌이 된다"])}`,
   b:"모놀리스와 MSA 고르기. 단순한 쪽에서 시작하고, 복잡함을 감당할 이유와 사람이 생기면 넘어간다.",
   d:"이 책처럼 ML 플랫폼을 만든다면 EKS가 맞다. 모델 한두 개를 서비스에 붙이는 정도라면 어디까지 ECS로 버틸 수 있을까?"}
+ ,{q:"K8s는 DNS를 가지고 있나?",src:"3.3.4 네트워킹과 서비스",
+  a:"<b>클러스터 안에서만 쓰는 DNS 서버가 있다</b>. 보통 CoreDNS이고, 이것도 <code>kube-system</code> 네임스페이스에 파드로 떠 있다.",
+  body:`<h4>이름이 IP로 바뀌기까지</h4>
+  <ol class="trip"><li><b>서비스 생성</b> CoreDNS가 API 서버를 지켜보다가 새 서비스의 이름과 가상 IP를 알게 된다</li><li><b>파드 시작</b> kubelet이 파드의 <code>/etc/resolv.conf</code>에 CoreDNS 주소를 적어 준다</li><li><b>호출</b> 앱이 <code>joker</code>를 부르면 CoreDNS가 서비스의 가상 IP를 알려 준다</li><li><b>바깥 이름</b> <code>github.com</code>처럼 클러스터 밖 이름은 바깥 DNS 서버에 대신 물어본다</li></ol>
+  <h4>어떤 이름으로 부르나</h4>
+  ${T(["부르는 이름", "언제"],[["<code>joker</code>", "같은 네임스페이스에 있을 때"], ["<code>joker.ml</code>", "<code>ml</code> 네임스페이스에 있는 서비스를 부를 때"], ["<code>joker.ml.svc.cluster.local</code>", "전체 이름. <code>cluster.local</code>은 기본값이라 바꿀 수 있다"]],[0])}
+  <h4>알아 둘 것</h4>
+  ${L(["DNS는 <b>이름을 IP로</b> 바꾸는 데까지만 한다. 그 IP를 파드로 이어 주는 건 kube-proxy 규칙이다", "서비스의 가상 IP는 파드가 바뀌어도 그대로라서, DNS 캐시가 남아 있어도 괜찮다", "헤드리스 서비스(<code>clusterIP: None</code>)는 가상 IP 없이 <b>파드 IP 목록</b>을 바로 돌려준다. 카프카나 DB처럼 특정 파드를 골라 붙어야 할 때 쓴다", "이 이름은 클러스터 밖에서는 안 통한다. 내 노트북에서 <code>joker</code>를 불러도 찾지 못한다"])}`,
+  b:"사내망에서만 통하는 사내 DNS. 서비스를 만들면 레코드가 저절로 등록된다.",
+  d:"CoreDNS가 죽으면 서비스가 멀쩡해도 서로 이름을 못 찾는다. 몇 개를 띄우고 무엇을 모니터링해야 할까?"}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');
