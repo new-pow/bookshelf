@@ -422,6 +422,23 @@ const Q=[
  ,{q:"ClusterIP는 DNS와 로드밸런서를 합친 것일까?",src:"3.3.4 네트워킹과 서비스",
   a:"쓰는 쪽에서 보면 <b>맞다</b>. 이름 하나로 부르면 알아서 파드로 나뉜다. 다만 일은 나뉘어 있다. 이름은 <b>CoreDNS</b>가, 부하 분산은 노드마다 있는 <b>kube-proxy 규칙</b>이 맡고, ClusterIP는 둘을 잇는 <b>고정 주소</b>다.",
   body:`${T(["단계", "하는 일", "누가"],[["1. 이름 찾기", "joker → 서비스의 가상 IP", "CoreDNS"], ["2. 파드 고르기", "가상 IP → 파드 IP 중 하나", "노드의 kube-proxy 규칙"], ["파드 목록 관리", "준비된 파드만 목록에 둔다", "EndpointSlice 컨트롤러"]],[0])}
+  <h4>그림으로 보기</h4>
+  <div class="net" role="img" aria-label="서비스는 설정이고 CoreDNS와 kube-proxy가 그 설정을 보고 준비한다. 요청은 CoreDNS에서 가상 IP를 얻은 뒤 노드의 규칙을 거쳐 파드 하나로 간다">
+   <div class="nb br"><b>미리 해 두는 일</b>
+    <div class="nb ct"><b>joker 서비스 = 설정</b><small>이름, 가상 IP, 셀렉터</small></div>
+    <div class="split">
+     <div><div class="hop"><i>↓</i> 보고 준비</div><div class="nb"><b>CoreDNS</b><small>joker → 가상 IP</small></div></div>
+     <div><div class="hop"><i>↓</i> 보고 준비</div><div class="nb"><b>kube-proxy</b><small>가상 IP → 파드 IP. 노드마다 규칙을 깐다</small></div></div>
+    </div>
+   </div>
+   <div class="nb" style="margin-top:14px"><b>요청이 올 때</b>
+    <span class="pill">부르는 파드</span>
+    <div class="hop"><i>1</i> CoreDNS에 joker를 물어본다 <small>가상 IP를 돌려받는다</small></div>
+    <div class="hop"><i>2</i> 가상 IP:80으로 보낸다 <small>같은 노드의 규칙이 파드 하나를 무작위로 고른다</small></div>
+    <div class="split"><span class="pill on">파드 1 :8083</span><span class="pill">파드 2 :8083</span></div>
+   </div>
+   <p class="cap">빨간 파드가 이번에 고른 것이다. 요청은 서비스라는 상자를 지나가지 않는다. 서비스는 설정으로만 쓰인다.</p>
+  </div>
   <h4>DNS만으로 나누지 않는 이유</h4>
   ${T(["", "DNS만으로 나누기", "ClusterIP"],[["DNS가 주는 답", "파드 IP 여러 개", "변하지 않는 IP 하나"], ["파드가 바뀌면", "캐시에 옛 IP가 남을 수 있다", "IP가 그대로라 문제없다"], ["누가 고르나", "부르는 쪽", "노드의 규칙"]],[0])}
   <h4>알아 둘 것</h4>
