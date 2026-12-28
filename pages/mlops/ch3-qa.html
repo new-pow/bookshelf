@@ -389,6 +389,24 @@ const Q=[
   <h4>알아 둘 것</h4>
   ${L(["LoadBalancer가 계속 &lt;pending&gt;이면 로드밸런서를 만들어 줄 주체가 없는 것이다. kind 같은 로컬 클러스터는 따로 설치해야 한다","맥의 kind는 노드가 VM 안의 컨테이너라 노드IP:nodePort도 맥에서 바로 안 열린다. 포트 매핑을 해 두지 않았다면 kubectl port-forward로 확인한다"])}`,
   b:"서버의 포트만 열어 둔 상태. 앞단에 로드밸런서를 신청하지 않았으니 받은 주소도 없다."}
+ ,{q:"맥에서는 왜 port-forward를 따로 켜야 할까?",src:"3.3.4 네트워킹과 서비스",
+  a:"<b>NodePort는 맥이 아니라 노드에 열린다</b>. kind의 노드는 리눅스 VM 안에서 도는 컨테이너라, 맥에서 그 IP로 가는 길이 없다. port-forward가 그 길을 임시로 이어 준다.",
+  body:`<div class="net" role="img" aria-label="맥 안에 리눅스 VM, 그 안에 kind 노드 컨테이너, 그 안에 파드가 있고 port-forward가 API 서버를 거쳐 파드로 이어지는 구조">
+   <div class="nb"><b>맥</b><small>curl localhost:8083</small>
+    <div class="hop"><i>↓</i> port-forward <small>이미 열려 있는 API 서버 포트로 들어간다</small></div>
+    <div class="nb"><b>리눅스 VM</b><small>colima</small>
+     <div class="nb ct"><b>kind 노드</b><small>컨테이너. NodePort는 여기에 열린다</small>
+      <span class="pill">API 서버</span>
+      <div class="hop"><i>↓</i></div>
+      <span class="pill on">파드 :8083</span></div>
+    </div>
+   </div>
+   <p class="cap">kind는 클러스터를 만들 때 API 서버 포트만 맥으로 이어 둔다. 그래서 kubectl은 되고 NodePort는 안 된다.</p>
+  </div>
+  ${T(["환경","NodePort로 바로 접속되나"],[["클라우드의 노드","된다. 노드 IP에 닿고 방화벽이 열려 있으면"],["리눅스의 kind","된다. VM이 없어 노드 컨테이너의 IP에 바로 닿는다"],["맥의 kind","안 된다. 포트를 미리 이어 두거나 port-forward를 쓴다"]],[0])}
+  <h4>알아 둘 것</h4>
+  ${L(["매번 켜기 싫으면 클러스터를 만들 때 kind 설정의 extraPortMappings로 포트를 이어 둔다. 이미 만든 클러스터에는 추가할 수 없어 다시 만들어야 한다"])}`,
+  b:"docker run에서 -p를 빼먹은 컨테이너와 같다. port-forward는 배스천을 거쳐 사내 DB에 붙는 SSH 터널에 가깝다."}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');

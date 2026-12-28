@@ -1357,6 +1357,31 @@ flowchart TB
 - 맥의 kind는 노드가 VM 안의 컨테이너라 `노드IP:nodePort`도 맥에서 바로 안 열린다. 포트 매핑을 해 두지 않았다면 `kubectl port-forward`로 확인한다
 - 백엔드로 치면 : 서버의 포트만 열어 둔 상태. 앞단에 로드밸런서를 신청하지 않았으니 받은 주소도 없다
 
+### 맥에서는 왜 port-forward를 따로 켜야 할까?
+> **NodePort는 맥이 아니라 노드에 열린다.** kind의 노드는 리눅스 VM 안에서 도는 컨테이너라, 맥에서 그 IP로 가는 길이 없다. `port-forward`가 그 길을 임시로 이어 준다.
+
+```mermaid
+flowchart LR
+  C(["맥의 curl"]) -.->|"노드IP:nodePort<br/>길이 없음"| N
+  C -->|"port-forward"| A["API 서버"]
+  subgraph VM["리눅스 VM (colima)"]
+    subgraph N["kind 노드 = 컨테이너"]
+      A --> P["파드 :8083"]
+    end
+  end
+```
+
+- `kubectl`은 되는 이유 : kind가 클러스터를 만들 때 **API 서버 포트만** 맥으로 이어 둔다. `port-forward`는 이미 열린 이 길로 요청을 실어 나른다
+
+| 환경 | NodePort로 바로 접속되나 |
+| --- | --- |
+| 클라우드의 노드 | 된다. 노드 IP에 닿고 방화벽이 열려 있으면 |
+| 리눅스의 kind | 된다. VM이 없어 노드 컨테이너의 IP에 바로 닿는다 |
+| 맥의 kind | 안 된다. 포트를 미리 이어 두거나 `port-forward`를 쓴다 |
+
+- 매번 켜기 싫으면 클러스터를 만들 때 kind 설정의 `extraPortMappings`로 포트를 이어 둔다. 이미 만든 클러스터에는 추가할 수 없어 다시 만들어야 한다
+- 백엔드로 치면 : `docker run`에서 `-p`를 빼먹은 컨테이너와 같다. `port-forward`는 배스천을 거쳐 사내 DB에 붙는 SSH 터널에 가깝다
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
