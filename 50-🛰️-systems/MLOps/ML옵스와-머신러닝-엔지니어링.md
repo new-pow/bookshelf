@@ -1395,6 +1395,23 @@ flowchart LR
 - YAML과 `kubectl` 명령은 운영 클러스터에서도 거의 그대로 통한다. 달라지는 것은 NodePort 접속, LoadBalancer처럼 **노드 바깥 환경에 기대는 부분**이다
 - 백엔드로 치면 : 로컬에서 MySQL을 도커로 띄운 것. 흉내 낸 MySQL이 아니라 진짜이고, 도는 장소만 컨테이너다
 
+### 책의 NodePort 예제와 내 실습은 뭐가 다를까?
+> YAML은 거의 같고 **돌리는 곳이 다르다**. 책은 노드에 외부 IP가 붙는 GKE라 노드IP:30420으로 바로 부른다. kind 노드에는 외부 IP가 없어 port-forward로 돌아간다.
+
+| | 책 | 내 실습 |
+| --- | --- | --- |
+| 클러스터 | GKE (구글 클라우드) | kind (맥 안의 컨테이너) |
+| 노드 | 여러 대 | 1대 (ch3-control-plane) |
+| 노드의 외부 IP | 있다 | 없다 (`<none>`) |
+| 접속 | curl 노드외부IP:30420 | port-forward를 켜고 curl localhost:8083 |
+| 파드 | Deployment로 먼저 띄운다 | 아직 없다. pod.yaml 들여쓰기를 고쳐야 뜬다 |
+| 라벨 | 셀렉터와 파드가 같아야 한다 | 셀렉터는 app: fast-api, pod.yaml은 app: hello-joker |
+
+- kk get service의 EXTERNAL-IP는 책에서도 비어 있는 게 맞다. 책이 쓰는 외부 IP는 서비스가 아니라 **노드**의 것이다
+- port-forward가 timed out waiting for the condition으로 끝난 것은 맥이라서가 아니라 **셀렉터에 맞는 파드가 없어서**다. 파드를 띄우고 라벨을 맞추면 된다
+- 어느 노드 IP로 불러도 되는 것은 노드가 1대인 kind에서는 확인할 수 없다. 보려면 노드를 여러 개로 클러스터를 다시 만든다
+- 백엔드로 치면 : 같은 앱을 공인 IP가 있는 EC2에 띄운 것과 내 노트북의 도커에 띄운 것의 차이. 코드는 같고 들어가는 길이 다르다.
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
