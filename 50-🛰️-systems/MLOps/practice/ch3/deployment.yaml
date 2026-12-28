@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: joker-deployment
+  namespace: funny
+  labels:
+    app: hello-joker
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hello-joker
+  template:
+    metadata:
+      labels:
+        app: hello-joker
+    spec:
+      containers:
+        - name: hello-joker
+          image: newpow/hello-joker:v2
+          ports:
+            - containerPort: 8083
