@@ -1287,6 +1287,24 @@ spec:
 - 한 줄 답 : **세 타입이 이미 계층이다**. LoadBalancer는 NodePort를, NodePort는 ClusterIP를 품는다. 다만 서비스 뒤에 서비스를 붙일 수는 없어서, 더 쌓으려면 Ingress나 앱이 사이에 들어간다
 
 #### 세 타입은 바깥으로 한 겹씩 넓어진다
+```mermaid
+flowchart LR
+  subgraph LB["LoadBalancer : 클라우드 로드밸런서"]
+    direction LR
+    subgraph NP["NodePort : 모든 노드에 같은 포트"]
+      direction LR
+      subgraph CIP["ClusterIP : 가상 IP"]
+        V["joker:80"]
+      end
+    end
+  end
+  V --> P1["파드 1 :8083"]
+  V --> P2["파드 2 :8083"]
+  U1(["인터넷, 사내망"]) -->|"로드밸런서 주소"| LB
+  U2(["노드에 닿는 곳"]) -->|"노드IP:30080"| NP
+  U3(["클러스터 안 파드"]) -->|"joker:80"| CIP
+```
+
 | 타입 | 더해지는 것 | 어디서 부를 수 있나 |
 | --- | --- | --- |
 | ClusterIP (기본) | 가상 IP | 클러스터 안 |
@@ -1298,6 +1316,20 @@ spec:
 - 대신 아래처럼 사이에 다른 것을 끼워 층을 만든다
 
 #### 층을 쌓는 방법
+```mermaid
+flowchart TB
+  U(["사용자"]) --> LB["LoadBalancer 서비스<br/>바깥 입구는 이것 하나"]
+  LB --> ING["Ingress 컨트롤러 파드<br/>URL 경로를 보고 나눔"]
+  ING -->|"/api"| S1["api 서비스<br/>ClusterIP"]
+  ING -->|"/admin"| S2["admin 서비스<br/>ClusterIP"]
+  S1 --> P1["API 파드들"]
+  S2 --> P2["admin 파드들"]
+  P1 -->|"앱이 다시 부름"| S3["model 서비스<br/>ClusterIP"]
+  S3 --> P3["모델 파드들"]
+```
+- 서비스 → 파드 → 서비스 → 파드가 번갈아 나온다. 서비스끼리 바로 이어지는 화살표는 없다
+- Ingress 컨트롤러는 보통 서비스에서 파드 목록만 얻어 파드로 바로 보낸다. 그림은 설정이 이어지는 모양이다
+
 | 방법 | 모양 | 언제 |
 | --- | --- | --- |
 | Ingress, Gateway API | LoadBalancer 하나 → 경로별로 나눔 → 여러 ClusterIP | 서비스가 여러 개인데 입구는 하나로 두고 싶을 때 |
