@@ -1566,6 +1566,42 @@ kubectl run curl-test --rm -it --image=curlimages/curl:latest -- sh
 - 작은 팀이나 클러스터 하나라면 Secret만으로 시작하기도 한다. 교체, 감사 기록, 여러 클러스터 공유가 필요해지면 Vault류를 붙인다
 - 백엔드로 치면 : ConfigMap은 application.yml, Secret은 배포할 때 넣어 주는 비밀번호 환경 변수, Vault는 그 비밀번호의 원본을 관리하는 금고다.
 
+### 컨피그맵을 템플릿으로 만들어 여러 파드에 넣을 수 있을까?
+> **여러 파드가 함께 쓰는 것은 컨피그맵만으로 되고, 템플릿으로 찍어 내는 것은 Helm이나 Kustomize가 한다.** 컨피그맵에는 변수를 채우는 기능이 없다.
+
+| 하고 싶은 것 | 방법 |
+| --- | --- |
+| 같은 설정을 여러 파드에 | 컨피그맵 하나를 만들고 각 Deployment가 같은 이름을 참조한다 |
+| 환경마다 값만 다르게 | Helm은 틀의 빈칸을 values 파일로 채우고, Kustomize는 공통 YAML에 환경별 차이를 덮어쓴다 |
+| 공통 설정에 서비스별 설정 더하기 | envFrom에 컨피그맵을 여러 개 적는다. 키가 겹치면 뒤에 적은 것이 이긴다 |
+
+#### 여러 파드가 함께 쓰기
+```yaml
+envFrom:
+  # 여러 Deployment가 함께 쓴다
+  - configMapRef:
+      name: common-config
+  # 이 앱만 쓴다
+  - configMapRef:
+      name: joker-config
+```
+
+#### Helm으로 찍어 내기
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: joker-config
+data:
+  LOG_LEVEL: {{ .Values.logLevel | quote }}
+```
+
+#### 알아 둘 것
+- 컨피그맵은 **같은 네임스페이스의 파드만** 참조할 수 있다. 다른 네임스페이스에서도 쓰려면 거기에도 만들어야 하고, 이때 템플릿이 유용하다
+- 함께 쓰는 컨피그맵을 고치면 쓰는 파드 모두에 영향이 간다. 정말 공통인 값만 모은다
+- 환경 변수로 넣었다면 고친 뒤 파드를 다시 띄워야 한다. Helm은 설정의 해시를 파드 템플릿의 annotation에 넣고, Kustomize는 이름에 해시를 붙여 자동으로 다시 뜨게 하는 방법을 많이 쓴다
+- 백엔드로 치면 : 공통 application.yml을 여러 서비스가 함께 읽는 것이 컨피그맵 공유이고, 프로필별 값으로 설정 파일을 찍어 내는 것이 Helm이다.
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
