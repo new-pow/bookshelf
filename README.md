@@ -6,15 +6,15 @@ If you're interested in more in-depth discussions, check out [my blog][1].
 Feel free to explore the most recent writeups below this README.
 
 
-_133 TILs and counting..._
+_134 TILs and counting..._
 
 ---
 
 ## 3 most recent TILs
 
+- [설정값은 언제 주입되는가: application.yaml과 Parameter Store를 함께 쓰는 이유](40-%F0%9F%A7%A9-frameworks/Spring/%EC%84%A4%EC%A0%95%EA%B0%92%EC%9D%80-%EC%96%B8%EC%A0%9C-%EC%A3%BC%EC%9E%85%EB%90%98%EB%8A%94%EA%B0%80.md) - 2026-12-29
 - [📕 ML옵스와 머신러닝 엔지니어링](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/ML%EC%98%B5%EC%8A%A4%EC%99%80-%EB%A8%B8%EC%8B%A0%EB%9F%AC%EB%8B%9D-%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4%EB%A7%81.md) - 2026-12-29
 - [🧪 MLOps 실습 로그](50-%F0%9F%9B%B0%EF%B8%8F-systems/MLOps/practice/%EC%8B%A4%EC%8A%B5-%EB%A1%9C%EA%B7%B8.md) - 2026-12-29
-- [📕 카프카 핵심 가이드 (2판)](50-%F0%9F%9B%B0%EF%B8%8F-systems/Kafka/%EC%B9%B4%ED%94%84%EC%B9%B4-%ED%95%B5%EC%8B%AC-%EA%B0%80%EC%9D%B4%EB%93%9C.md) - 2026-12-18
 
 
 ## Categories
@@ -206,6 +206,7 @@ _133 TILs and counting..._
 <details>
 <summary><strong>Spring</strong></summary>
 
+- [설정값은 언제 주입되는가: application.yaml과 Parameter Store를 함께 쓰는 이유](40-%F0%9F%A7%A9-frameworks/Spring/%EC%84%A4%EC%A0%95%EA%B0%92%EC%9D%80-%EC%96%B8%EC%A0%9C-%EC%A3%BC%EC%9E%85%EB%90%98%EB%8A%94%EA%B0%80.md)
 - [스프링 핵심 원리 고급편](40-%F0%9F%A7%A9-frameworks/Spring/spring-%ED%95%B5%EC%8B%AC-%EC%9B%90%EB%A6%AC-%EA%B3%A0%EA%B8%89%ED%8E%B8.md)
 - [스프링으로 시작하는 리액티브 프로그래밍](40-%F0%9F%A7%A9-frameworks/Spring/spring-webflux-reactive-programing.md)
 <details>
