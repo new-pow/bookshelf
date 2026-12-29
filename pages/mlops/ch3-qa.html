@@ -596,6 +596,21 @@ allowVolumeExpansion: true</pre>
   ${L(["흐름은 <b>PVC(디스크 요청) → StorageClass(종류는 gp3) → EBS CSI 드라이버가 실제 볼륨 생성 → 파드에 연결</b>이다", "EBS 볼륨은 인스턴스와 <b>같은 가용 영역</b>에 있어야 붙는다. 그래서 WaitForFirstConsumer로 파드가 놓일 곳이 정해진 뒤에 볼륨을 만든다", "EBS는 보통 <b>노드 하나에 붙이는 디스크(ReadWriteOnce)</b>다. 여러 노드의 파드가 같은 파일을 함께 쓰려면 EFS 같은 공유 파일 시스템을 쓴다", "쓰던 gp2 볼륨은 인스턴스를 멈추지 않고 gp3로 바꿀 수 있다", "쓴 만큼만 저장 요금을 내는 <b>gp3a</b>도 있다. AWS는 250 GiB보다 작으면 gp3, 1.5 TiB보다 크면 gp3a를 권한다", "맥의 kind 실습에서는 gp3를 쓸 수 없다. kind는 노드 컨테이너 안의 폴더를 볼륨으로 쓴다"])}
   <p>참고: <a href="https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html">EBS 범용 SSD</a>, <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html">EBS 볼륨</a>, <a href="https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html">EKS StorageClass</a></p>`,
   b:"서버를 살 때 고르는 SSD 모델명과 같다. gp2가 속도를 올리려면 더 큰 디스크를 사야 하는 모델이라면, gp3는 용량은 그대로 두고 속도 옵션만 올릴 수 있는 모델이다."}
+ ,{q:"노드의 EBS 루트 볼륨이 gp2인데 gp3로 명세하면 어떻게 될까?",src:"3장 스토리지",
+  a:"<b>어디에 적었느냐에 따라 다르다.</b> StorageClass에 적었다면 루트 볼륨은 gp2 그대로이고, 새로 만드는 PVC 볼륨만 gp3가 된다. 루트 볼륨과 PVC 볼륨은 서로 다른 디스크라 종류가 달라도 충돌하지 않는다.",
+  body:`<pre style="white-space:pre-wrap">노드(EC2)
+ ├─ 루트 볼륨 : OS, 컨테이너 이미지, 로그, emptyDir   ← 시작 템플릿이 정한다
+ └─ 추가 볼륨 : PVC로 요청한 데이터                    ← StorageClass가 정한다</pre>
+  ${T(["gp3를 적은 곳", "루트 볼륨 (노드의 OS 디스크)", "PVC 볼륨 (파드의 데이터 디스크)"],[["StorageClass", "gp2 그대로", "새 PVC만 gp3. 이미 만든 볼륨은 그대로"], ["노드 그룹의 시작 템플릿", "새 버전을 노드 그룹에 적용하면 노드를 새로 만들어 교체하면서 gp3가 된다", "영향 없음. 파드가 옮겨 가면 새 노드에 다시 붙는다"], ["Karpenter의 EC2NodeClass", "기존 노드가 명세와 달라졌다고 보고(drift) 새 노드로 교체한다", "영향 없음"], ["EBS 볼륨을 직접 수정 (ModifyVolume)", "그 디스크가 켜진 채로 gp3로 바뀐다", "수정한 볼륨만 바뀐다"]],[0])}
+  <h4>직접 확인하기</h4>
+  <pre style="white-space:pre-wrap">kubectl get storageclass
+kubectl get pvc -A
+aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=&lt;인스턴스 ID&gt; \\
+  --query 'Volumes[].[VolumeId,VolumeType,Size,Attachments[0].Device]' --output table</pre>
+  <h4>알아 둘 것</h4>
+  ${L(["볼륨을 직접 바꿀 때는 <b>데이터가 유지되고, 보통 인스턴스를 멈추지 않아도 된다.</b> 바뀌는 동안에도 성능은 두 설정 사이를 유지한다. 1TiB를 가득 채운 볼륨은 6시간쯤 걸릴 수 있다", "직접 바꾼 루트 볼륨은 <b>그 노드에만</b> 적용된다. 시작 템플릿이 gp2면 다음에 뜨는 노드는 다시 gp2다. 그래서 노드 그룹에서는 템플릿을 고치는 편이 맞다", "노드를 교체하면 <b>파드가 옮겨 가고 emptyDir 데이터는 사라진다.</b> 레플리카 수와 PodDisruptionBudget을 먼저 확인한다", "1,000 GiB가 넘는 gp2는 기본 성능이 3,000 IOPS보다 높다. gp3로 바꿀 때 느려지지 않도록 <b>IOPS와 처리량을 직접 적는 편이 안전하다</b>"])}
+  <p>참고: <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html">볼륨 수정</a>, <a href="https://docs.aws.amazon.com/ebs/latest/userguide/monitoring-volume-modifications.html">수정 중 성능</a>, <a href="https://docs.aws.amazon.com/eks/latest/userguide/launch-templates.html">EKS 시작 템플릿</a>, <a href="https://karpenter.sh/docs/concepts/disruption/">Karpenter drift</a></p>`,
+  b:"StorageClass는 앞으로 만들 객체의 기본값을 정하는 설정과 같다. 기본값을 바꿔도 이미 저장된 데이터는 바뀌지 않는다. 기존 데이터를 바꾸려면 마이그레이션(볼륨 수정이나 노드 교체)을 따로 해야 한다."}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');

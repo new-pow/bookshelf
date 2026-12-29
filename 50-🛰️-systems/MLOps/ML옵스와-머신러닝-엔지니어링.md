@@ -1796,6 +1796,38 @@ allowVolumeExpansion: true
 - 백엔드로 치면 : 서버를 살 때 고르는 SSD 모델명과 같다. gp2가 속도를 올리려면 더 큰 디스크를 사야 하는 모델이라면, gp3는 용량은 그대로 두고 속도 옵션만 올릴 수 있는 모델이다.
 - 참고 : [EBS 범용 SSD](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html), [EBS 볼륨](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html), [EKS StorageClass](https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html)
 
+### 노드의 EBS 루트 볼륨이 gp2인데 gp3로 명세하면 어떻게 될까?
+> **어디에 적었느냐에 따라 다르다.** StorageClass에 적었다면 루트 볼륨은 gp2 그대로이고, 새로 만드는 PVC 볼륨만 gp3가 된다. 루트 볼륨과 PVC 볼륨은 서로 다른 디스크라 종류가 달라도 충돌하지 않는다.
+
+```text
+노드(EC2)
+ ├─ 루트 볼륨 : OS, 컨테이너 이미지, 로그, emptyDir   ← 시작 템플릿이 정한다
+ └─ 추가 볼륨 : PVC로 요청한 데이터                    ← StorageClass가 정한다
+```
+
+| gp3를 적은 곳 | 루트 볼륨 (노드의 OS 디스크) | PVC 볼륨 (파드의 데이터 디스크) |
+| --- | --- | --- |
+| StorageClass | gp2 그대로 | 새 PVC만 gp3. 이미 만든 볼륨은 그대로 |
+| 노드 그룹의 시작 템플릿 | 새 버전을 노드 그룹에 적용하면 노드를 새로 만들어 교체하면서 gp3가 된다 | 영향 없음. 파드가 옮겨 가면 새 노드에 다시 붙는다 |
+| Karpenter의 EC2NodeClass | 기존 노드가 명세와 달라졌다고 보고(drift) 새 노드로 교체한다 | 영향 없음 |
+| EBS 볼륨을 직접 수정 (ModifyVolume) | 그 디스크가 켜진 채로 gp3로 바뀐다 | 수정한 볼륨만 바뀐다 |
+
+#### 직접 확인하기
+```bash
+kubectl get storageclass
+kubectl get pvc -A
+aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=<인스턴스 ID> \
+  --query 'Volumes[].[VolumeId,VolumeType,Size,Attachments[0].Device]' --output table
+```
+
+#### 알아 둘 것
+- 볼륨을 직접 바꿀 때는 **데이터가 유지되고, 보통 인스턴스를 멈추지 않아도 된다.** 바뀌는 동안에도 성능은 두 설정 사이를 유지한다. 1TiB를 가득 채운 볼륨은 6시간쯤 걸릴 수 있다
+- 직접 바꾼 루트 볼륨은 **그 노드에만** 적용된다. 시작 템플릿이 gp2면 다음에 뜨는 노드는 다시 gp2다. 그래서 노드 그룹에서는 템플릿을 고치는 편이 맞다
+- 노드를 교체하면 **파드가 옮겨 가고 emptyDir 데이터는 사라진다.** 레플리카 수와 PodDisruptionBudget을 먼저 확인한다
+- 1,000 GiB가 넘는 gp2는 기본 성능이 3,000 IOPS보다 높다. gp3로 바꿀 때 느려지지 않도록 **IOPS와 처리량을 직접 적는 편이 안전하다**
+- 백엔드로 치면 : StorageClass는 앞으로 만들 객체의 기본값을 정하는 설정과 같다. 기본값을 바꿔도 이미 저장된 데이터는 바뀌지 않는다. 기존 데이터를 바꾸려면 마이그레이션(볼륨 수정이나 노드 교체)을 따로 해야 한다.
+- 참고 : [볼륨 수정](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html), [수정 중 성능](https://docs.aws.amazon.com/ebs/latest/userguide/monitoring-volume-modifications.html), [EKS 시작 템플릿](https://docs.aws.amazon.com/eks/latest/userguide/launch-templates.html), [Karpenter drift](https://karpenter.sh/docs/concepts/disruption/)
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
