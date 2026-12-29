@@ -1693,6 +1693,42 @@ spec:
 - 백엔드로 치면 : 애플리케이션이 뜰 때 DB까지 만들게 하지 않고, DB는 따로 만들어 두고 접속 정보만 연결하는 것과 같다. 앱을 갈아엎어도 DB는 남는다.
 - 참고 : [TargetGroupBinding](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/targetgroupbinding/targetgroupbinding/), [컨트롤러 설치와 최소 IAM 권한](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation/)
 
+### HashiCorp Vault는 어떤 경우에 쓸까?
+> **비밀값을 보관하는 것을 넘어, 필요할 때 잠깐 쓸 비밀값을 만들어 줘야 할 때 쓴다.** 보관과 주기적 교체만 필요하고 AWS만 쓴다면 Secrets Manager로 충분한 경우가 많다.
+
+| 쓰는 사례 | Vault가 하는 일 | 없을 때의 문제 |
+| --- | --- | --- |
+| DB 계정을 그때그때 발급 | 앱이 요청하면 DB 계정을 새로 만들어 주고, 기한이 지나면 지운다 | 모든 서버가 같은 비밀번호를 오래 쓴다. 새면 누구에게서 샜는지 알기 어렵다 |
+| 개인정보 암호화 | 앱이 값을 보내면 암호화해 돌려준다. 키는 Vault 밖으로 내보내지 않는다 | 암호화 키를 앱 설정에 넣어 두게 된다 |
+| 내부 인증서 발급 | 서비스 사이 mTLS에 쓸 짧은 수명의 인증서를 자동으로 발급한다 | 인증서를 손으로 갱신하다 만료 장애가 난다 |
+| 서버 접속 권한 | SSH 공개 키에 짧은 기한의 서명을 해 준다 | 퇴사자의 공개 키가 서버마다 남는다 |
+| 여러 클라우드와 사내 서버 | AWS, GCP, 사내 서버, K8s의 비밀값을 한곳에서 같은 정책으로 관리한다 | 클라우드마다 도구와 권한 체계가 다르다 |
+| CI/CD의 비밀값 | 파이프라인이 돌 때만 쓸 짧은 권한을 준다 | CI 변수에 오래가는 토큰이 쌓인다 |
+
+#### DB 임시 계정의 흐름
+```text
+1. 파드가 자기 서비스어카운트로 Vault에 로그인
+2. Vault가 권한을 확인하고 DB에 임시 계정을 만든다 (예: 1시간)
+3. 파드가 그 계정으로 DB에 접속하고, 필요하면 기한을 늘린다
+4. 기한이 끝나면 Vault가 DB에서 계정을 지운다
+```
+
+#### 무엇을 고를까
+| 상황 | 고를 것 |
+| --- | --- |
+| 클러스터 하나, 비밀값 몇 개 | K8s Secret으로 시작 |
+| AWS만 쓰고 보관, 교체, 접근 기록이 필요 | AWS Secrets Manager |
+| 여러 클라우드나 사내 서버를 함께 쓴다 | Vault |
+| 계정과 인증서를 요청마다 짧게 발급해야 한다 | Vault |
+
+#### 알아 둘 것
+- **Vault도 직접 운영해야 하는 서버다.** 멈추면 새 비밀값을 못 받으므로 이중화, 백업, 업그레이드를 챙겨야 한다
+- Vault는 재시작하면 **잠긴 상태(sealed)**로 뜬다. 풀기 전에는 비밀값을 내주지 않으므로, 클라우드 KMS로 자동으로 풀게 해 두는 경우가 많다
+- 임시 DB 계정을 쓰면 앱의 **커넥션 풀**이 계정 교체를 견뎌야 한다. 기한이 끝나기 전에 새 계정으로 풀을 바꾸지 않으면 접속이 실패한다
+- ML에서는 : 학습 작업이 도는 몇 시간 동안만 데이터 저장소나 DB를 읽을 권한을 준다. 노트북에 오래가는 키를 적어 두는 일을 줄일 수 있다.
+- 백엔드로 치면 : 고정 비밀번호를 나눠 주는 대신 만료 시간이 있는 액세스 토큰을 발급하는 인증 서버와 비슷하다. 대상이 API만이 아니라 DB 계정, 인증서, SSH까지 넓어진 것이다.
+- 참고 : [DB 임시 계정](https://developer.hashicorp.com/vault/docs/secrets/databases), [암호화 기능(transit)](https://developer.hashicorp.com/vault/docs/secrets/transit), [인증서 발급(PKI)](https://developer.hashicorp.com/vault/docs/secrets/pki), [Seal과 Unseal](https://developer.hashicorp.com/vault/docs/concepts/seal)
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
