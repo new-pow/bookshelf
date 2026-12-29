@@ -1624,6 +1624,38 @@ data:
 - 환경 변수로 넣었다면 고친 뒤 파드를 다시 띄워야 한다. Helm은 설정의 해시를 파드 템플릿의 annotation에 넣고, Kustomize는 이름에 해시를 붙여 자동으로 다시 뜨게 하는 방법을 많이 쓴다
 - 백엔드로 치면 : 공통 application.yml을 여러 서비스가 함께 읽는 것이 컨피그맵 공유이고, 프로필별 값으로 설정 파일을 찍어 내는 것이 Helm이다.
 
+### Helm 리비전 번호가 올라가면 K8s에 부담이 될까?
+> **리비전 번호가 커지는 것 자체는 부담이 아니다.** 번호는 숫자일 뿐이고, 기록은 기본으로 최근 10개만 남는다. 부담은 기록을 무제한으로 쌓을 때와, 배포로 파드가 다시 뜰 때 생긴다.
+
+| 무엇 | 올라가면 생기는 일 | 부담 |
+| --- | --- | --- |
+| 릴리스 리비전 (helm history의 REVISION) | 릴리스 기록이 Secret으로 하나 더 저장된다. 기본값에서는 10개를 넘으면 오래된 것부터 지운다 | 거의 없다 |
+| 차트 버전 (Chart.yaml의 version) | 번호만으로는 아무 일도 없다. 다만 파드 라벨에 차트 버전이 들어 있으면 파드가 모두 다시 뜬다 | 라벨에 따라 다르다 |
+| Deployment 리비전 | 파드 템플릿이 바뀔 때만 오른다. 새 ReplicaSet이 생기고 파드가 교체된다 | 교체하는 동안 있다 |
+
+#### 실제로 부담이 되는 경우
+- **기록을 무제한으로 둘 때** : `--history-max 0`이면 Secret이 계속 쌓인다. 모두 etcd에 저장되고, `helm list`나 `helm history`도 느려진다
+- **차트가 아주 클 때** : 기록 하나에 차트와 values, 만들어진 매니페스트가 압축돼 들어간다. Secret은 하나에 1MiB까지라 넘으면 배포가 실패한다
+- **배포마다 파드가 다시 뜰 때** : 이미지 내려받기, 기동, 교체 중 늘어난 파드가 자원을 쓴다. 모델 서버처럼 이미지가 크고 GPU를 쓰면 이 비용이 가장 크다
+
+#### 확인하는 명령
+```bash
+# 릴리스 기록이 몇 개 쌓였는지
+kubectl get secret -n <네임스페이스> -l owner=helm
+
+# 올리기 전에 파드 템플릿이 바뀌는지 비교
+helm template <이름> <차트> -f values.yaml > new.yaml
+helm get manifest <이름> -n <네임스페이스> | diff - new.yaml
+```
+
+#### 알아 둘 것
+- `helm create`가 만드는 기본 차트는 파드 라벨에 `helm.sh/chart: 이름-버전`을 넣는다. Helm 4.3.3에서 차트 버전만 올려 렌더링해 보니 파드 템플릿이 바뀌었다. **앱은 그대로인데 파드가 모두 다시 뜬다**는 뜻이다
+- Deployment도 옛 ReplicaSet을 기본 10개 남긴다(`revisionHistoryLimit`). 파드가 0개라 CPU와 메모리는 쓰지 않고 etcd 자리만 조금 쓴다
+- ArgoCD로 배포하면 Helm은 템플릿을 만드는 데만 쓰인다. Helm 릴리스 기록이 아예 생기지 않아서 `helm list`에도 안 나온다
+- 기록을 너무 줄이면 되돌릴 곳이 없어진다. 기본값 10이면 대개 충분하다
+- 백엔드로 치면 : DB 시퀀스 번호가 1000번이 돼도 느려지지 않는 것과 같다. 느려지는 건 이력 테이블을 안 지울 때와, 배포로 서버를 재시작할 때다.
+- 참고 : [Helm 문서: 릴리스 저장 위치](https://helm.sh/docs/topics/advanced/), [helm upgrade 옵션](https://helm.sh/docs/helm/helm_upgrade/), [K8s 문서: Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [ArgoCD FAQ](https://argo-cd.readthedocs.io/en/stable/faq/)
+
 ### CLB와 AWS Load Balancer Controller는 뭐가 다를까?
 > **CLB는 트래픽을 받는 로드밸런서이고, AWS Load Balancer Controller는 로드밸런서를 만들어 주는 프로그램이다.** 이 컨트롤러는 CLB를 만들지 않고 ALB와 NLB를 만든다.
 
