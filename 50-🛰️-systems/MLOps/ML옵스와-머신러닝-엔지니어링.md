@@ -1896,6 +1896,62 @@ aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=<인스턴
 - 백엔드로 치면 : Gradle이나 npm처럼 패키지를 버전으로 받아 쓰는 도구에, 설치 이력과 롤백까지 더한 것이다. 맥의 Homebrew를 K8s에 가져온 것으로 보면 쉽다.
 - 참고 : [Helm의 세 가지 개념](https://helm.sh/docs/intro/using_helm/), [차트 구조](https://helm.sh/docs/topics/charts/)
 
+### Helm 차트와 Argo CD ApplicationSet의 차이는 뭘까?
+> **둘 다 틀에 값을 넣지만 찍어 내는 대상이 다르다.** Helm은 앱 하나를 이루는 K8s 객체(Deployment, Service 등)를 만들고, ApplicationSet은 어떤 앱을 어느 클러스터에 배포할지 적은 Argo CD의 Application을 여러 개 만든다. 경쟁하는 도구가 아니라 위아래로 함께 쓴다.
+
+```text
+ApplicationSet  (환경 목록: dev, prod)
+ ├─ Application dev   → Helm 차트 + values-dev.yaml   → Deployment, Service ...
+ └─ Application prod  → Helm 차트 + values-prod.yaml  → Deployment, Service ...
+```
+
+| 비교 | Helm 차트 | ApplicationSet |
+| --- | --- | --- |
+| 찍어 내는 것 | Deployment, Service, ConfigMap 등 | Argo CD Application 여러 개 |
+| 답하는 질문 | 이 앱은 무엇으로 이루어지나 | 이 앱을 어디에, 몇 벌 배포하나 |
+| 값이 오는 곳 | values.yaml | 제너레이터 (직접 적은 목록, 클러스터 목록, Git 폴더 등) |
+| 누가 처리하나 | helm 명령이나 Argo CD가 필요할 때 렌더링한다 | 클러스터 안의 컨트롤러가 계속 지켜보며 Application을 맞춘다 |
+| Argo CD 없이 | 쓸 수 있다 | 쓸 수 없다 |
+
+#### 예시
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: hello-joker
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - env: dev
+          - env: prod
+  template:
+    metadata:
+      name: 'hello-joker-{{.env}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://gitlab.com/<계정>/<저장소>.git
+        targetRevision: main
+        path: hello-joker
+        helm:
+          valueFiles:
+            - 'values-{{.env}}.yaml'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'joker-{{.env}}'
+```
+
+#### 알아 둘 것
+- 배포할 곳이 하나면 **Application 하나로 충분하다.** 환경, 클러스터, 서비스가 늘어 비슷한 Application을 복사하게 될 때 ApplicationSet을 쓴다
+- **ApplicationSet을 지우면 만들어진 Application과 배포된 객체까지 기본으로 함께 지워진다.** 목록에서 항목 하나를 빼도 그 Application이 지워질 수 있다. 배포된 객체를 남기려면 syncPolicy.preserveResourcesOnDeletion을 true로 둔다
+- 중괄호 문법이 비슷해 헷갈리기 쉽다. **`{{.env}}`는 ApplicationSet이 채우고, `{{ .Values.env }}`는 Helm이 채운다.** 채워지는 순서는 ApplicationSet이 먼저다
+- 백엔드로 치면 : Helm 차트가 앱의 클래스라면, ApplicationSet은 환경 목록을 돌면서 그 클래스를 환경마다 하나씩 만드는 반복문이다.
+- 참고 : [ApplicationSet 소개](https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/), [제너레이터](https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Generators/), [삭제 동작](https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Application-Deletion/)
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
