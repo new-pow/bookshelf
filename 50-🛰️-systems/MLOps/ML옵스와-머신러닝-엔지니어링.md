@@ -1761,6 +1761,30 @@ spec:
 - 백엔드로 치면 : 고정 비밀번호를 나눠 주는 대신 만료 시간이 있는 액세스 토큰을 발급하는 인증 서버와 비슷하다. 대상이 API만이 아니라 DB 계정, 인증서, SSH까지 넓어진 것이다.
 - 참고 : [DB 임시 계정](https://developer.hashicorp.com/vault/docs/secrets/databases), [암호화 기능(transit)](https://developer.hashicorp.com/vault/docs/secrets/transit), [인증서 발급(PKI)](https://developer.hashicorp.com/vault/docs/secrets/pki), [Seal과 Unseal](https://developer.hashicorp.com/vault/docs/concepts/seal)
 
+### 헬름 리비전 번호가 계속 올라가면 K8s에 부담이 될까?
+> **번호가 커지는 것 자체는 부담이 아니다.** 리비전은 배포 기록이고, 기본값으로는 릴리스마다 최근 10개만 남는다. 부담은 번호가 아니라 배포할 때 파드가 교체되면서 생긴다.
+
+| 남는 것 | 어디에 | 기본 보관 개수 | 부담 |
+| --- | --- | --- | --- |
+| 헬름 리비전 | 릴리스 네임스페이스의 Secret (etcd에 저장) | 10개 (--history-max) | 작다. 차트와 values를 압축한 기록이다 |
+| 예전 레플리카셋 | Deployment마다 | 10개 (revisionHistoryLimit) | 작다. 파드가 0개라 CPU와 메모리를 쓰지 않는다 |
+| 예전 이미지 | 노드 디스크 | 개수 제한 없음 | 디스크가 차면 kubelet이 안 쓰는 이미지를 지운다 |
+
+#### 직접 확인하기
+```bash
+helm history <릴리스> -n <네임스페이스>
+kubectl get secret -n <네임스페이스> -l owner=helm
+```
+
+#### 알아 둘 것
+- **--history-max=0은 무제한**이다. 자주 배포하면 Secret이 끝없이 쌓여 etcd가 커지고 helm 명령도 느려진다
+- 리비전 하나는 **Secret 크기 제한인 1MiB**를 넘을 수 없다. 차트에 큰 파일이나 대시보드 JSON을 많이 넣으면 배포가 실패할 수 있다
+- **helm upgrade를 했다고 늘 파드가 교체되지는 않는다.** 파드 템플릿이 그대로면 리비전 번호만 오른다
+- 보관 개수를 너무 줄이면 되돌아갈 수 있는 지점도 줄어든다
+- **Argo CD로 배포하면 헬름 리비전이 쌓이지 않는다.** Argo CD는 helm template으로 YAML만 만들어 적용하므로 helm ls에도 보이지 않는다. 이력은 Git과 Argo CD에 남는다
+- 백엔드로 치면 : DB 마이그레이션 이력 테이블에 행이 하나 느는 것과 같다. 버전 번호가 500이어도 느려지지 않고, 무거운 것은 마이그레이션을 실행하는 순간이다.
+- 참고 : [헬름 저장 방식](https://helm.sh/docs/topics/advanced/), [Secret 크기 제한](https://kubernetes.io/docs/concepts/configuration/secret/), [Argo CD와 헬름](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/)
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 

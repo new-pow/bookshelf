@@ -578,6 +578,16 @@ helm get manifest &lt;이름&gt; -n &lt;네임스페이스&gt; | diff - new.yaml
   ${L(["<code>helm create</code>가 만드는 기본 차트는 파드 라벨에 <code>helm.sh/chart: 이름-버전</code>을 넣는다. Helm 4.3.3에서 차트 버전만 올려 렌더링해 보니 파드 템플릿이 바뀌었다. <b>앱은 그대로인데 파드가 모두 다시 뜬다</b>는 뜻이다", "Deployment도 옛 ReplicaSet을 기본 10개 남긴다(<code>revisionHistoryLimit</code>). 파드가 0개라 CPU와 메모리는 쓰지 않고 etcd 자리만 조금 쓴다", "ArgoCD로 배포하면 Helm은 템플릿을 만드는 데만 쓰인다. Helm 릴리스 기록이 아예 생기지 않아서 <code>helm list</code>에도 안 나온다", "기록을 너무 줄이면 되돌릴 곳이 없어진다. 기본값 10이면 대개 충분하다"])}
   <p>참고: <a href="https://helm.sh/docs/topics/advanced/">Helm 문서: 릴리스 저장 위치</a>, <a href="https://helm.sh/docs/helm/helm_upgrade/">helm upgrade 옵션</a>, <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">K8s 문서: Deployment</a>, <a href="https://argo-cd.readthedocs.io/en/stable/faq/">ArgoCD FAQ</a></p>`,
   b:"DB 시퀀스 번호가 1000번이 돼도 느려지지 않는 것과 같다. 느려지는 건 이력 테이블을 안 지울 때와, 배포로 서버를 재시작할 때다."}
+ ,{q:"헬름 리비전 번호가 계속 올라가면 K8s에 부담이 될까?",src:"3장 헬름",
+  a:"<b>번호가 커지는 것 자체는 부담이 아니다.</b> 리비전은 배포 기록이고, 기본값으로는 릴리스마다 최근 10개만 남는다. 부담은 번호가 아니라 배포할 때 파드가 교체되면서 생긴다.",
+  body:`${T(["남는 것", "어디에", "기본 보관 개수", "부담"],[["헬름 리비전", "릴리스 네임스페이스의 Secret (etcd에 저장)", "10개 (--history-max)", "작다. 차트와 values를 압축한 기록이다"], ["예전 레플리카셋", "Deployment마다", "10개 (revisionHistoryLimit)", "작다. 파드가 0개라 CPU와 메모리를 쓰지 않는다"], ["예전 이미지", "노드 디스크", "개수 제한 없음", "디스크가 차면 kubelet이 안 쓰는 이미지를 지운다"]],[0])}
+  <h4>직접 확인하기</h4>
+  <pre style="white-space:pre-wrap">helm history &lt;릴리스&gt; -n &lt;네임스페이스&gt;
+kubectl get secret -n &lt;네임스페이스&gt; -l owner=helm</pre>
+  <h4>알아 둘 것</h4>
+  ${L(["<b>--history-max=0은 무제한</b>이다. 자주 배포하면 Secret이 끝없이 쌓여 etcd가 커지고 helm 명령도 느려진다", "리비전 하나는 <b>Secret 크기 제한인 1MiB</b>를 넘을 수 없다. 차트에 큰 파일이나 대시보드 JSON을 많이 넣으면 배포가 실패할 수 있다", "<b>helm upgrade를 했다고 늘 파드가 교체되지는 않는다.</b> 파드 템플릿이 그대로면 리비전 번호만 오른다", "보관 개수를 너무 줄이면 되돌아갈 수 있는 지점도 줄어든다", "<b>Argo CD로 배포하면 헬름 리비전이 쌓이지 않는다.</b> Argo CD는 helm template으로 YAML만 만들어 적용하므로 helm ls에도 보이지 않는다. 이력은 Git과 Argo CD에 남는다"])}
+  <p>참고: <a href="https://helm.sh/docs/topics/advanced/">헬름 저장 방식</a>, <a href="https://kubernetes.io/docs/concepts/configuration/secret/">Secret 크기 제한</a>, <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/helm/">Argo CD와 헬름</a></p>`,
+  b:"DB 마이그레이션 이력 테이블에 행이 하나 느는 것과 같다. 버전 번호가 500이어도 느려지지 않고, 무거운 것은 마이그레이션을 실행하는 순간이다."}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');
