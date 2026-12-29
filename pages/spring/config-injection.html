@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>설정값은 언제 주입되는가</title>
+<meta name="description" content="application.yaml과 Parameter Store의 값이 언제 앱에 들어오는지 다이어그램으로 따라가 보는 페이지">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#636363,#a3a3a3);--line:light-dark(#d9d9d9,#333);--red:light-dark(#d10027,#ff5c76);--soft:light-dark(#f4f4f4,#1a1a1a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 'Noto Sans KR','Archivo',system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.top{border-top:10px solid var(--ink)}
+h1,h2{font-family:'Archivo','Noto Sans KR',sans-serif;font-stretch:112%;font-weight:800;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.15;letter-spacing:-.02em;margin:0 0 10px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.25;margin:0 0 10px;border-top:10px solid var(--ink);padding-top:16px}
+h3{font-size:16px;margin:0 0 8px}
+p{max-width:68ch;margin:0 0 14px}
+code{font:14px/1.6 ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;overflow-wrap:anywhere}
+pre{background:var(--soft);padding:14px 16px;font:14px/1.7 ui-monospace,Menlo,monospace;overflow-x:auto;margin:0;white-space:pre}
+.lede{font-size:18px}.ans{font-size:18px;font-weight:700;color:var(--red);margin-bottom:22px}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.box{border:3px solid var(--ink);padding:20px;display:grid;gap:20px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px/1.4 inherit;font-family:inherit;min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.say{margin:0;padding-top:14px;border-top:1px solid var(--line);max-width:none;min-height:5.2em}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr) 52px minmax(0,1fr) 52px minmax(0,1.35fr);align-items:stretch}
+.node{border:2px solid var(--ink);padding:12px;display:flex;flex-direction:column;gap:6px;transition:border-color .3s,opacity .3s}
+.node b{font-size:15px;line-height:1.4}.node small{font-size:13px;line-height:1.5;color:var(--mute)}
+.node.off{border-style:dashed;border-color:var(--mute)}
+.node.hit{border-color:var(--red)}
+.v{margin-top:auto;font:800 22px/1.2 'Archivo',sans-serif;font-stretch:112%}
+.v.new{color:var(--red)}.v.none{color:var(--mute);font-size:15px;font-weight:600;font-stretch:100%}
+.beans{margin-top:auto;display:grid;gap:4px}.beans div{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;border-top:1px solid var(--line);padding-top:4px;overflow-wrap:anywhere}.beans .v{margin:0;font-size:20px;white-space:nowrap}
+.arr{display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--line)}
+.arr.on{color:var(--ink)}.arr.hit{color:var(--red)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.axis svg{display:block;width:100%;height:auto}
+.axis{overflow-x:auto}.axis svg{min-width:640px}
+svg text{fill:var(--ink);font-family:'Noto Sans KR',sans-serif}
+.stack{display:grid;gap:6px}
+.src{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;font-weight:400}
+.src i{font-style:normal;width:22px;height:22px;border:2px solid currentColor;display:grid;place-items:center;font-size:14px;line-height:1}
+.src em{font-style:normal;font-weight:800;white-space:nowrap}
+.stack .src[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.stack .src[aria-pressed=false]{border-style:dashed;border-color:var(--mute);color:var(--mute)}
+.stack .src.lose em{text-decoration:line-through;color:var(--mute);font-weight:400}
+.stack .src.win{border-color:var(--red);border-width:3px}.stack .src.win em{color:var(--red)}
+.big{font:800 clamp(34px,5vw,52px)/1.1 'Archivo',sans-serif;font-stretch:112%;color:var(--red);margin:0 0 8px}
+.tree{display:grid;gap:0}
+.q{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);align-items:center}
+.q>div{border:2px solid var(--line);padding:10px 14px;font-size:15px;line-height:1.5;color:var(--mute)}
+.q>span{text-align:center;font-size:14px;color:var(--mute);white-space:nowrap}
+.dn{font-size:14px;color:var(--mute);padding:3px 0 3px 20px}
+.q.on .ask{border-color:var(--ink);color:var(--ink)}.dn.on{color:var(--ink);font-weight:600}
+.q.yes>.to{border-color:var(--red);color:var(--red);font-weight:700}.q.yes>span{color:var(--red);font-weight:700}
+.cp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cp div{border:2px solid var(--ink);padding:12px;font-size:15px}
+.cp b{display:block}.cp div.fail{border-color:var(--red);color:var(--red)}.cp div.skip{border-style:dashed;border-color:var(--mute);color:var(--mute)}
+.end{font-size:clamp(20px,2.6vw,28px);line-height:1.5;font-weight:800;max-width:30em}
+footer{padding:24px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line)}footer a{color:inherit}
+@media(max-width:820px){
+ .flow{grid-template-columns:minmax(0,1fr)}.arr{height:34px;transform:rotate(90deg)}.v{margin-top:0}
+ .two{grid-template-columns:minmax(0,1fr)}.box{padding:14px}.cp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .q{grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr)}.q>div{padding:8px 5px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band top"><div class="wrap">
+  <h1>설정값은 언제 주입되는가</h1>
+  <p class="lede"><code>application.yaml</code>이 있는데 왜 Parameter Store를 또 쓸까요? 값을 숨기려는 것도 있지만, 값이 <b>정해지는 시점</b>이 다르기 때문이기도 해요.</p>
+  <p class="ans">yaml은 어떤 설정이 필요한지를 적고, Parameter Store는 이 환경에서의 실제 값을 대요.</p>
+  <div class="axis"><svg viewBox="0 0 1000 236" role="img" aria-label="빌드, 배포, 기동, 실행 중 네 시점과 각 시점에 들어오는 값">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>
+    <line x1="20" y1="92" x2="976" y2="92" stroke="var(--ink)" stroke-width="4" marker-end="url(#ah)"/>
+    <g id="axis"></g>
+    <text x="20" y="226" font-size="16" style="fill:var(--mute)">← 단순하고 결과가 늘 같다</text>
+    <text x="976" y="226" font-size="16" text-anchor="end" style="fill:var(--mute)">바꾸기 쉽지만 늦게 실패한다 →</text>
+  </svg></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>1. 값을 바꾸면 앱은 언제 알까</h2>
+  <p>주입 방법을 고르고, 원본 값을 바꾼 뒤 어떤 일을 해야 앱까지 새 값이 가는지 눌러 보세요. 처음에는 모두 v1이에요.</p>
+  <div class="box">
+    <div><h3 id="lm">주입 방법</h3><div class="btns" id="modes" role="group" aria-labelledby="lm"></div></div>
+    <div class="flow" id="flow"></div>
+    <div><h3 id="la">해 볼 일</h3><div class="btns" id="acts" role="group" aria-labelledby="la">
+      <button type="button" data-a="change">원본 값을 바꾼다</button><button type="button" data-a="reload">그대로 기다린다</button><button type="button" data-a="replace">컨테이너를 교체한다</button><button type="button" data-a="build">다시 빌드하고 배포한다</button><button type="button" data-a="reset">처음으로</button></div></div>
+    <p class="say" id="say" aria-live="polite"></p>
+    <div><h3 id="codeT"></h3><pre id="code" tabindex="0"></pre></div>
+  </div>
+  <p class="note">reload가 켜져 있어도 이미 만들어진 DB 커넥션 풀까지 새 비밀번호로 바뀌지는 않아요. DB 비밀번호 교체는 롤링 재시작이 예측하기 쉬워요.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>2. 같은 키가 여러 곳에 있으면</h2>
+  <p><code>payment.timeout</code>을 여러 곳에 적었어요. 위에 있을수록 우선해요. 눌러서 켜고 끄면 앱이 받는 값이 바뀌어요.</p>
+  <div class="two">
+    <div class="stack" id="stack"></div>
+    <div><h3>앱이 받는 값</h3><p class="big" id="win" aria-live="polite"></p><p id="why"></p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>3. 이 값은 어디에 둘까</h2>
+  <p>예시를 고르면 위에서부터 질문을 따라가 둘 곳을 찾아요.</p>
+  <div class="box">
+    <div class="btns" id="vals" role="group" aria-label="설정값 예시"></div>
+    <div class="tree" id="tree"></div>
+    <p class="say" id="vsay" aria-live="polite" style="min-height:3.5em"></p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>4. 값이 빠지면 어디서 걸릴까</h2>
+  <p>운영 환경에 <code>PAYMENT_API_KEY</code>를 넣는 걸 잊었다고 해 볼게요. 어떻게 받느냐에 따라 발견되는 시점이 달라요.</p>
+  <div class="box">
+    <div class="btns" id="fm" role="group" aria-label="값을 받는 방법"></div>
+    <div class="cp" id="cp"></div>
+    <p class="say" id="fsay" aria-live="polite"></p>
+    <pre id="fcode" tabindex="0"></pre>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>정리</h2>
+  <p class="end">값은 필요한 만큼만 늦게 정한다. 늘 같은 값은 빌드에 굳히고, 환경마다 다르거나 숨길 값은 배포·기동 때 넣고, 실행 중 변경은 꼭 필요한 값에만 허용한다.</p>
+</div></section>
+
+<footer>원본 노트: <a href="https://github.com/new-pow/bookshelf/blob/main/40-%F0%9F%A7%A9-frameworks/Spring/%EC%84%A4%EC%A0%95%EA%B0%92%EC%9D%80-%EC%96%B8%EC%A0%9C-%EC%A3%BC%EC%9E%85%EB%90%98%EB%8A%94%EA%B0%80.md">설정값은 언제 주입되는가</a> · <a href="../">다른 페이지</a></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const press=(root,b)=>root.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+
+const AX=[['① 빌드','Gradle, Maven','JAR에 담긴 yaml'],['② 배포','ECS, Kubernetes','컨테이너 환경 변수'],['③ 기동','Spring Boot','yaml 로딩, import'],['④ 실행 중','Spring Cloud','설정 reload']];
+$('axis').innerHTML=AX.map((a,i)=>{const x=120+i*240;return `<circle cx="${x}" cy="92" r="11" fill="var(--bg)" stroke="var(--red)" stroke-width="5"/><text x="${x}" y="54" text-anchor="middle" font-size="24" font-weight="800">${a[0]}</text><text x="${x}" y="138" text-anchor="middle" font-size="18" font-weight="600">${a[2]}</text><text x="${x}" y="166" text-anchor="middle" font-size="16" style="fill:var(--mute)">${a[1]}</text>`}).join('');
+
+const M={
+ build:{n:'yaml에 직접 적기',src:['Git의 yaml','application-prod.yaml'],use:[1,0],t:'application-prod.yaml',
+  code:'payment:\n  base-url: https://pay.example.com   # JAR에 그대로 담긴다'},
+ env:{n:'플랫폼이 환경 변수로 넣기',src:['Parameter Store','/order/prod/...'],use:[0,1],t:'ECS 태스크 정의 + application.yaml',
+  code:'"secrets": [{\n  "name": "PAYMENT_BASE_URL",\n  "valueFrom": "arn:aws:ssm:ap-northeast-2:111122223333:parameter/order/prod/payment-base-url"\n}]\n\n# application.yaml\npayment:\n  base-url: ${PAYMENT_BASE_URL}'},
+ imp:{n:'앱이 기동하며 직접 읽기',src:['Parameter Store','/order/prod/...'],use:[0,0],t:'application.yaml',
+  code:'spring:\n  config:\n    import: "aws-parameterstore:/order/prod/"\n\n# /order/prod/payment/base-url → payment.base-url'},
+ rel:{n:'직접 읽기 + reload',src:['Parameter Store','/order/prod/...'],use:[0,0],t:'application.yaml',
+  code:'spring:\n  config:\n    import: "aws-parameterstore:/order/prod/"\n  cloud:\n    aws:\n      parameterstore:\n        reload:\n          strategy: refresh'}
+};
+let m='env',s,hit,msg;
+const fresh=()=>{s={src:1,jar:1,env:1,cp:1,val:1};hit=[];msg='<b>모두 v1이에요.</b> “원본 값을 바꾼다”부터 눌러 보세요.'};
+const closed=v=>'013678'.includes(String(v).at(-1)),ga=v=>`v${v}${closed(v)?'이':'가'}`,be=v=>`v${v}${closed(v)?'이에요':'예요'}`;
+const ver=(v,on=true)=>on?`<span class="v ${v>1?'new':''}">v${v}</span>`:'<span class="v none">거치지 않음</span>';
+function draw(){
+ const o=M[m],[j,e]=o.use,h=k=>hit.includes(k)?' hit':'';
+ const node=(k,b,sm,v,on=true)=>`<div class="node${on?'':' off'}${h(k)}"><b>${b}</b><small>${sm}</small>${ver(v,on)}</div>`;
+ const arr=k=>`<div class="arr on${h(k)}" aria-hidden="true">→</div>`;
+ $('flow').innerHTML=node('src',o.src[0],o.src[1],s.src)+arr('jar')+node('jar','JAR, 이미지','① 빌드할 때 굳는다',s.jar,j)+arr('env')+node('env','컨테이너 환경 변수','② 컨테이너가 시작할 때',s.env,e)+arr('app')+
+ `<div class="node${h('app')}"><b>실행 중인 앱의 빈</b><small>③ 기동할 때 바인딩</small><div class="beans"><div><span>@ConfigurationProperties</span>${ver(s.cp)}</div><div><span>@Value</span>${ver(s.val)}</div></div></div>`;
+ $('say').innerHTML=msg;$('codeT').textContent=o.t;$('code').textContent=o.code;
+}
+const stale=()=>s.cp<s.src||s.val<s.src;
+const act={
+ reset:fresh,
+ change(){s.src++;hit=['src'];msg=`<b>원본만 ${ga(s.src)} 됐어요.</b> 앱은 아직 ${be(s.val)}. 저장소는 값을 밀어 넣지 않고, 누가 읽어 갈 때 줄 뿐이에요.`},
+ reload(){
+  if(m==='rel'){const c=s.cp<s.src;s.cp=s.src;hit=c?['app']:[];msg=c?`<b>@ConfigurationProperties만 ${ga(s.src)} 됐어요.</b> 앱이 주기적으로 다시 읽어 갱신했어요. 일반 빈의 <code>@Value</code> 필드는 그대로라서, 한 앱 안에 두 값이 섞일 수 있어요.`:'<b>바뀐 값이 없어요.</b> 원본을 먼저 바꿔 보세요.'}
+  else{hit=[];msg=stale()?'<b>아무리 기다려도 그대로예요.</b> 이 방법은 시작할 때 한 번만 값을 읽어요.':'<b>바뀐 값이 없어요.</b> 원본을 먼저 바꿔 보세요.'}},
+ replace(){
+  if(m==='build'){hit=[];msg=s.jar<s.src?`<b>새 컨테이너도 ${be(s.jar)}.</b> 같은 이미지로 떴고, 값은 그 안에 굳어 있어요. 다시 빌드해야 해요.`:'<b>같은 값으로 다시 떴어요.</b>';return}
+  const c=stale();s.cp=s.val=s.src;if(m==='env')s.env=s.src;hit=m==='env'?['env','app']:['app'];
+  msg=c?`<b>${ga(s.src)} 앱까지 갔어요.</b> ${m==='env'?'새 컨테이너가 시작하면서 플랫폼이 값을 다시 읽어 환경 변수로 넣었어요.':'앱이 새로 기동하면서 Parameter Store를 다시 읽었어요.'} 이미지는 그대로예요.`:'<b>같은 값으로 다시 떴어요.</b>'},
+ build(){
+  const c=stale();s.cp=s.val=s.src;if(m==='build')s.jar=s.src;if(m==='env')s.env=s.src;
+  hit=m==='build'?['jar','app']:m==='env'?['env','app']:['app'];
+  msg=!c?'<b>같은 값으로 다시 배포됐어요.</b>':m==='build'?`<b>${ga(s.src)} 앱까지 갔어요.</b> 하지만 값 하나 바꾸려고 새 이미지를 만들었어요. 검증했던 것과 다른 파일이 운영에 나가요.`:`<b>${ga(s.src)} 앱까지 갔어요.</b> 다만 빌드는 필요 없었어요. 컨테이너만 교체해도 돼요.`}
+};
+$('modes').innerHTML=Object.entries(M).map(([k,o])=>`<button type="button" data-m="${k}" aria-pressed="${k===m}">${o.n}</button>`).join('');
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;m=b.dataset.m;press($('modes'),b);fresh();draw()};
+$('acts').onclick=e=>{const b=e.target.closest('button');if(!b)return;act[b.dataset.a]();draw()};
+fresh();draw();
+
+const P=[
+ {n:'커맨드라인 인자',c:'--payment.timeout=9s',v:'9s',on:0,w:'실행 명령에 직접 적은 값이라 가장 우선해요.'},
+ {n:'OS 환경 변수',c:'PAYMENT_TIMEOUT=7s',v:'7s',on:0,w:'Parameter Store 값을 바꿨는데 그대로라면, 같은 키의 환경 변수가 있는지부터 보세요.'},
+ {n:'application-prod.yaml',c:'JAR 안, prod 프로필',v:'5s',on:0,w:'의외의 함정이에요. import를 application.yaml에 적었다면 프로필 yaml이 Parameter Store 값을 이겨요. 같은 키를 두 곳에 두지 않는 게 안전해요.'},
+ {n:'Parameter Store',c:'application.yaml에서 import',v:'3s',on:1,w:'import한 값은 그것을 선언한 파일보다 우선해요. yaml에 기본값을 두고 환경별로 덮을 수 있는 이유예요.'},
+ {n:'application.yaml',c:'JAR 안',v:'1s',on:1,w:'덮는 곳이 없어서 기본값이 쓰여요.'}];
+function drawP(){
+ const w=P.findIndex(p=>p.on);
+ $('stack').innerHTML=P.map((p,i)=>`<button type="button" class="src ${p.on?(i===w?'win':'lose'):''}" data-i="${i}" aria-pressed="${!!p.on}"><i aria-hidden="true">${p.on?'✓':''}</i><span><b>${p.n}</b><br><small>${p.c}</small></span><em>${p.v}</em></button>`).join('');
+ $('win').textContent=w<0?'없음':P[w].v;
+ $('why').innerHTML=w<0?'어디에도 값이 없어요. 필수 값이라면 기동에 실패해야 해요.':`<b>${P[w].n}</b>의 값이에요. ${P[w].w}`;
+}
+$('stack').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;P[i].on=!P[i].on;drawP();$('stack').children[i].focus()};
+drawP();
+
+const Q=[['숨겨야 하고 자동 교체도 필요한가?','Secrets Manager'],['숨겨야 하는가?','Parameter Store SecureString'],['실행 중에 자주, 조금씩 바꾸는가?','AppConfig, 기능 플래그 도구'],['코드 배포와 따로 바꾸거나 여러 서비스가 함께 쓰는가?','Parameter Store String'],['환경마다 다른가?','application-{profile}.yaml'],['어느 환경에서나 같다','application.yaml']];
+const V=[['DB 비밀번호',1,'Git과 JAR에 남으면 안 되는 값이에요. KMS로 암호화해 두고 기동할 때 꺼내요.'],['주기적으로 바꾸는 DB 계정',0,'Parameter Store에는 자동 교체 기능이 없어요. 대신 Secrets Manager는 비밀값 개수와 호출량만큼 비용이 들어요.'],['외부 API 주소',3,'상대 회사 사정으로 바뀔 수 있어요. 코드 배포를 기다리지 않고 값만 바꿔요.'],['신규 기능 노출 비율',2,'재시작 없이 바꾸고 문제가 생기면 바로 되돌려야 해요.'],['로그 레벨',4,'비밀도 아니고 코드와 함께 리뷰하면 충분해요.'],['Jackson 설정',5,'앱의 동작 자체라서 코드와 함께 바뀌고 함께 롤백돼야 해요.']];
+function drawV(i){
+ const t=V[i][1];
+ $('tree').innerHTML=Q.map((q,k)=>{const L=k===Q.length-1;return `<div class="q ${k<=t?'on':''} ${k===t?'yes':''}"><div class="ask">${q[0]}</div><span>${L?'→':'예 →'}</span><div class="to">${q[1]}</div></div>${L?'':`<div class="dn ${k<t?'on':''}">↓ 아니요</div>`}`}).join('');
+ $('vsay').innerHTML=`<b>${V[i][0]} → ${Q[t][1]}</b><br>${V[i][2]}`;
+}
+$('vals').innerHTML=V.map((v,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${v[0]}</button>`).join('');
+$('vals').onclick=e=>{const b=e.target.closest('button');if(!b)return;press($('vals'),b);drawV(+b.dataset.i)};
+drawV(0);
+
+const F=[
+ ['기본값을 달아 둠',3,'<b>앱이 멀쩡히 떠요.</b> 가짜 키로 결제를 요청하다가 고객의 첫 요청에서 실패해요. 필수 값에는 기본값을 달지 마세요.','@Value("${PAYMENT_API_KEY:dummy}")\nlateinit var apiKey: String'],
+ ['@ConfigurationProperties, 검증 없음',3,'<b>여기서도 앱이 떠요.</b> 못 푼 플레이스홀더가 <code>${PAYMENT_API_KEY}</code>라는 글자 그대로 들어가요. 빈 값이 아니라서 <code>@NotBlank</code>로도 못 잡아요.','payment:\n  api-key: ${PAYMENT_API_KEY}\n\n@ConfigurationProperties("payment")\ndata class PaymentProperties(val apiKey: String)'],
+ ['@Value, 기본값 없음',2,'<b>기동에 실패해요.</b> <code>Could not resolve placeholder</code> 오류가 나고 롤링 배포가 멈춰요. 기존 버전이 계속 요청을 받아요.','@Value("${PAYMENT_API_KEY}")\nlateinit var apiKey: String'],
+ ['@ConfigurationProperties + 형식 검증',2,'<b>기동에 실패해요.</b> 형식까지 검사해서 풀리지 않은 플레이스홀더를 걸러요. 롤링 배포가 멈추고 기존 버전이 계속 요청을 받아요.','@Validated\n@ConfigurationProperties("payment")\ndata class PaymentProperties(\n    @field:NotBlank\n    @field:Pattern(regexp = "[^$].*")\n    val apiKey: String,\n)']];
+const C=['① 빌드','② 배포','③ 기동','④ 첫 요청'];
+function drawF(i){
+ const f=F[i];
+ $('cp').innerHTML=C.map((c,k)=>`<div class="${k===f[1]?'fail':k>f[1]?'skip':''}"><b>${c}</b>${k===f[1]?'✕ 여기서 실패':k>f[1]?'도달하지 않음':'통과'}</div>`).join('');
+ $('fsay').innerHTML=f[2];$('fcode').textContent=f[3];
+}
+$('fm').innerHTML=F.map((f,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${f[0]}</button>`).join('');
+$('fm').onclick=e=>{const b=e.target.closest('button');if(!b)return;press($('fm'),b);drawF(+b.dataset.i)};
+drawF(0);
+}
+</script>
+</body>
+</html>
