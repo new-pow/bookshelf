@@ -579,6 +579,23 @@ helm get manifest &lt;이름&gt; -n &lt;네임스페이스&gt; | diff - new.yaml
   ${L(["<code>helm create</code>가 만드는 기본 차트는 파드 라벨에 <code>helm.sh/chart: 이름-버전</code>을 넣는다. Helm 4.3.3에서 차트 버전만 올려 렌더링해 보니 파드 템플릿이 바뀌었다. <b>앱은 그대로인데 파드가 모두 다시 뜬다</b>는 뜻이다", "Deployment도 옛 ReplicaSet을 기본 10개 남긴다(<code>revisionHistoryLimit</code>). 파드가 0개라 CPU와 메모리는 쓰지 않고 etcd 자리만 조금 쓴다", "예전 이미지도 노드 디스크에 남는다. 개수 제한은 없고, 디스크가 차면 kubelet이 안 쓰는 이미지를 지운다", "ArgoCD로 배포하면 Helm은 템플릿을 만드는 데만 쓰인다. Helm 릴리스 기록이 아예 생기지 않아서 <code>helm list</code>에도 안 나온다. 이력은 Git과 ArgoCD에 남는다", "기록을 너무 줄이면 되돌릴 곳이 없어진다. 기본값 10이면 대개 충분하다"])}
   <p>참고: <a href="https://helm.sh/docs/topics/advanced/">Helm 문서: 릴리스 저장 위치</a>, <a href="https://helm.sh/docs/helm/helm_upgrade/">helm upgrade 옵션</a>, <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">K8s 문서: Deployment</a>, <a href="https://kubernetes.io/docs/concepts/configuration/secret/">K8s 문서: Secret 크기 제한</a>, <a href="https://argo-cd.readthedocs.io/en/stable/faq/">ArgoCD FAQ</a></p>`,
   b:"DB 시퀀스 번호가 1000번이 돼도 느려지지 않는 것과 같다. 느려지는 건 이력 테이블을 안 지울 때와, 배포로 서버를 재시작할 때다."}
+ ,{q:"gp3가 뭘까?",src:"3장 스토리지",
+  a:"<b>AWS의 가상 디스크(EBS)를 만들 때 고르는 범용 SSD 종류의 이름이다.</b> gp는 General Purpose, 3은 세대를 뜻한다. EKS에서는 PVC가 요청한 디스크를 어떤 종류로 만들지 StorageClass에 적을 때 만난다.",
+  body:`${T(["비교", "gp2 (이전 세대)", "gp3"],[["성능을 정하는 방식", "용량이 커야 성능도 커진다", "용량과 성능을 따로 정한다"], ["기본 성능", "GiB당 3 IOPS, 작은 볼륨은 잠깐만 3,000까지 버스트", "용량과 관계없이 3,000 IOPS와 125 MiB/s"], ["성능을 더 올리려면", "디스크 용량을 늘린다", "IOPS와 처리량만 추가로 산다 (최대 80,000 IOPS, 2,000 MiB/s)"], ["GiB당 가격", "기준", "gp2보다 20% 싸다"]],[0])}
+  <h4>K8s에서는 이렇게 쓴다</h4>
+  <pre style="white-space:pre-wrap">apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true</pre>
+  <h4>알아 둘 것</h4>
+  ${L(["흐름은 <b>PVC(디스크 요청) → StorageClass(종류는 gp3) → EBS CSI 드라이버가 실제 볼륨 생성 → 파드에 연결</b>이다", "EBS 볼륨은 인스턴스와 <b>같은 가용 영역</b>에 있어야 붙는다. 그래서 WaitForFirstConsumer로 파드가 놓일 곳이 정해진 뒤에 볼륨을 만든다", "EBS는 보통 <b>노드 하나에 붙이는 디스크(ReadWriteOnce)</b>다. 여러 노드의 파드가 같은 파일을 함께 쓰려면 EFS 같은 공유 파일 시스템을 쓴다", "쓰던 gp2 볼륨은 인스턴스를 멈추지 않고 gp3로 바꿀 수 있다", "쓴 만큼만 저장 요금을 내는 <b>gp3a</b>도 있다. AWS는 250 GiB보다 작으면 gp3, 1.5 TiB보다 크면 gp3a를 권한다", "맥의 kind 실습에서는 gp3를 쓸 수 없다. kind는 노드 컨테이너 안의 폴더를 볼륨으로 쓴다"])}
+  <p>참고: <a href="https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html">EBS 범용 SSD</a>, <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html">EBS 볼륨</a>, <a href="https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html">EKS StorageClass</a></p>`,
+  b:"서버를 살 때 고르는 SSD 모델명과 같다. gp2가 속도를 올리려면 더 큰 디스크를 사야 하는 모델이라면, gp3는 용량은 그대로 두고 속도 옵션만 올릴 수 있는 모델이다."}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');

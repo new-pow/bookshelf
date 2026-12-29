@@ -1763,6 +1763,39 @@ spec:
 - 백엔드로 치면 : 고정 비밀번호를 나눠 주는 대신 만료 시간이 있는 액세스 토큰을 발급하는 인증 서버와 비슷하다. 대상이 API만이 아니라 DB 계정, 인증서, SSH까지 넓어진 것이다.
 - 참고 : [DB 임시 계정](https://developer.hashicorp.com/vault/docs/secrets/databases), [암호화 기능(transit)](https://developer.hashicorp.com/vault/docs/secrets/transit), [인증서 발급(PKI)](https://developer.hashicorp.com/vault/docs/secrets/pki), [Seal과 Unseal](https://developer.hashicorp.com/vault/docs/concepts/seal)
 
+### gp3가 뭘까?
+> **AWS의 가상 디스크(EBS)를 만들 때 고르는 범용 SSD 종류의 이름이다.** gp는 General Purpose, 3은 세대를 뜻한다. EKS에서는 PVC가 요청한 디스크를 어떤 종류로 만들지 StorageClass에 적을 때 만난다.
+
+| 비교 | gp2 (이전 세대) | gp3 |
+| --- | --- | --- |
+| 성능을 정하는 방식 | 용량이 커야 성능도 커진다 | 용량과 성능을 따로 정한다 |
+| 기본 성능 | GiB당 3 IOPS, 작은 볼륨은 잠깐만 3,000까지 버스트 | 용량과 관계없이 3,000 IOPS와 125 MiB/s |
+| 성능을 더 올리려면 | 디스크 용량을 늘린다 | IOPS와 처리량만 추가로 산다 (최대 80,000 IOPS, 2,000 MiB/s) |
+| GiB당 가격 | 기준 | gp2보다 20% 싸다 |
+
+#### K8s에서는 이렇게 쓴다
+```yaml
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+```
+
+#### 알아 둘 것
+- 흐름은 **PVC(디스크 요청) → StorageClass(종류는 gp3) → EBS CSI 드라이버가 실제 볼륨 생성 → 파드에 연결**이다
+- EBS 볼륨은 인스턴스와 **같은 가용 영역**에 있어야 붙는다. 그래서 WaitForFirstConsumer로 파드가 놓일 곳이 정해진 뒤에 볼륨을 만든다
+- EBS는 보통 **노드 하나에 붙이는 디스크(ReadWriteOnce)**다. 여러 노드의 파드가 같은 파일을 함께 쓰려면 EFS 같은 공유 파일 시스템을 쓴다
+- 쓰던 gp2 볼륨은 인스턴스를 멈추지 않고 gp3로 바꿀 수 있다
+- 쓴 만큼만 저장 요금을 내는 **gp3a**도 있다. AWS는 250 GiB보다 작으면 gp3, 1.5 TiB보다 크면 gp3a를 권한다
+- 맥의 kind 실습에서는 gp3를 쓸 수 없다. kind는 노드 컨테이너 안의 폴더를 볼륨으로 쓴다
+- 백엔드로 치면 : 서버를 살 때 고르는 SSD 모델명과 같다. gp2가 속도를 올리려면 더 큰 디스크를 사야 하는 모델이라면, gp3는 용량은 그대로 두고 속도 옵션만 올릴 수 있는 모델이다.
+- 참고 : [EBS 범용 SSD](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html), [EBS 볼륨](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html), [EKS StorageClass](https://docs.aws.amazon.com/eks/latest/userguide/create-storage-class.html)
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
