@@ -98,6 +98,15 @@ footer{padding:24px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
     <div><h3 id="codeT"></h3><pre id="code" tabindex="0"></pre></div>
   </div>
   <p class="note">reload가 켜져 있어도 이미 만들어진 DB 커넥션 풀까지 새 비밀번호로 바뀌지는 않아요. DB 비밀번호 교체는 롤링 재시작이 예측하기 쉬워요.</p>
+  <h3 style="margin-top:32px">주입 시점은 어떻게 조절하나</h3>
+  <p>시점을 정하는 스위치는 따로 없어요. 실제 값을 읽는 일을 누구에게 맡기느냐가 곧 시점이에요. <code>payment.base-url</code> 하나를 시점별로 넣으면 이렇게 달라져요.</p>
+  <div class="cp" id="when">
+    <div><b>① 빌드</b>yaml에 값을 그대로 적어요. <code>base-url: https://pay.example.com</code></div>
+    <div><b>② 배포</b>yaml에는 <code>${PAYMENT_BASE_URL}</code>만 적고, ECS가 태스크 정의의 <code>valueFrom</code>을 읽어 환경 변수로 채워요.</div>
+    <div><b>③ 기동</b><code>spring.config.import</code>에 경로를 적으면 Spring이 뜨면서 읽어요.</div>
+    <div><b>④ 실행 중</b>③에 reload를 켜거나, 코드에서 AWS SDK로 직접 조회해요.</div>
+  </div>
+  <p class="note">RDS나 SQS 같은 리소스는 보통 배포 전에 만들어 둬요. 런타임에 들어오는 것은 그 주소와 비밀번호예요. AWS 권한은 설정값으로 넣지 말고 ECS 태스크 역할이나 EKS의 IRSA로 받는 편이 나아요.</p>
 </div></section>
 
 <section class="band"><div class="wrap">
