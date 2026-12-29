@@ -564,30 +564,21 @@ spec:
   b:"고정 비밀번호를 나눠 주는 대신 만료 시간이 있는 액세스 토큰을 발급하는 인증 서버와 비슷하다. 대상이 API만이 아니라 DB 계정, 인증서, SSH까지 넓어진 것이다."}
  ,{q:"Helm 리비전 번호가 올라가면 K8s에 부담이 될까?",src:"3장 컨피그맵과 시크릿",
   a:"<b>리비전 번호가 커지는 것 자체는 부담이 아니다.</b> 번호는 숫자일 뿐이고, 기록은 기본으로 최근 10개만 남는다. 부담은 기록을 무제한으로 쌓을 때와, 배포로 파드가 다시 뜰 때 생긴다.",
-  body:`${T(["무엇", "올라가면 생기는 일", "부담"],[["릴리스 리비전 (helm history의 REVISION)", "릴리스 기록이 Secret으로 하나 더 저장된다. 기본값에서는 10개를 넘으면 오래된 것부터 지운다", "거의 없다"], ["차트 버전 (Chart.yaml의 version)", "번호만으로는 아무 일도 없다. 다만 파드 라벨에 차트 버전이 들어 있으면 파드가 모두 다시 뜬다", "라벨에 따라 다르다"], ["Deployment 리비전", "파드 템플릿이 바뀔 때만 오른다. 새 ReplicaSet이 생기고 파드가 교체된다", "교체하는 동안 있다"]],[0])}
+  body:`${T(["무엇", "올라가면 생기는 일", "부담"],[["릴리스 리비전 (helm history의 REVISION)", "릴리스 네임스페이스에 기록이 Secret으로 하나 더 저장된다. 파드 템플릿이 그대로면 파드는 교체되지 않는다. 기본값에서는 10개를 넘으면 오래된 것부터 지운다", "거의 없다"], ["차트 버전 (Chart.yaml의 version)", "번호만으로는 아무 일도 없다. 다만 파드 라벨에 차트 버전이 들어 있으면 파드가 모두 다시 뜬다", "라벨에 따라 다르다"], ["Deployment 리비전", "파드 템플릿이 바뀔 때만 오른다. 새 ReplicaSet이 생기고 파드가 교체된다", "교체하는 동안 있다"]],[0])}
   <h4>실제로 부담이 되는 경우</h4>
-  ${L(["<b>기록을 무제한으로 둘 때</b> : <code>--history-max 0</code>이면 Secret이 계속 쌓인다. 모두 etcd에 저장되고, <code>helm list</code>나 <code>helm history</code>도 느려진다", "<b>차트가 아주 클 때</b> : 기록 하나에 차트와 values, 만들어진 매니페스트가 압축돼 들어간다. Secret은 하나에 1MiB까지라 넘으면 배포가 실패한다", "<b>배포마다 파드가 다시 뜰 때</b> : 이미지 내려받기, 기동, 교체 중 늘어난 파드가 자원을 쓴다. 모델 서버처럼 이미지가 크고 GPU를 쓰면 이 비용이 가장 크다"])}
+  ${L(["<b>기록을 무제한으로 둘 때</b> : <code>--history-max 0</code>이면 Secret이 계속 쌓인다. 모두 etcd에 저장되고, <code>helm list</code>나 <code>helm history</code>도 느려진다", "<b>차트가 아주 클 때</b> : 기록 하나에 차트와 values, 만들어진 매니페스트가 압축돼 들어간다. Secret은 하나에 1MiB까지라, 큰 파일이나 대시보드 JSON을 많이 넣으면 배포가 실패할 수 있다", "<b>배포마다 파드가 다시 뜰 때</b> : 이미지 내려받기, 기동, 교체 중 늘어난 파드가 자원을 쓴다. 모델 서버처럼 이미지가 크고 GPU를 쓰면 이 비용이 가장 크다"])}
   <h4>확인하는 명령</h4>
   <pre style="white-space:pre-wrap"># 릴리스 기록이 몇 개 쌓였는지
+helm history &lt;이름&gt; -n &lt;네임스페이스&gt;
 kubectl get secret -n &lt;네임스페이스&gt; -l owner=helm
 
 # 올리기 전에 파드 템플릿이 바뀌는지 비교
 helm template &lt;이름&gt; &lt;차트&gt; -f values.yaml &gt; new.yaml
 helm get manifest &lt;이름&gt; -n &lt;네임스페이스&gt; | diff - new.yaml</pre>
   <h4>알아 둘 것</h4>
-  ${L(["<code>helm create</code>가 만드는 기본 차트는 파드 라벨에 <code>helm.sh/chart: 이름-버전</code>을 넣는다. Helm 4.3.3에서 차트 버전만 올려 렌더링해 보니 파드 템플릿이 바뀌었다. <b>앱은 그대로인데 파드가 모두 다시 뜬다</b>는 뜻이다", "Deployment도 옛 ReplicaSet을 기본 10개 남긴다(<code>revisionHistoryLimit</code>). 파드가 0개라 CPU와 메모리는 쓰지 않고 etcd 자리만 조금 쓴다", "ArgoCD로 배포하면 Helm은 템플릿을 만드는 데만 쓰인다. Helm 릴리스 기록이 아예 생기지 않아서 <code>helm list</code>에도 안 나온다", "기록을 너무 줄이면 되돌릴 곳이 없어진다. 기본값 10이면 대개 충분하다"])}
-  <p>참고: <a href="https://helm.sh/docs/topics/advanced/">Helm 문서: 릴리스 저장 위치</a>, <a href="https://helm.sh/docs/helm/helm_upgrade/">helm upgrade 옵션</a>, <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">K8s 문서: Deployment</a>, <a href="https://argo-cd.readthedocs.io/en/stable/faq/">ArgoCD FAQ</a></p>`,
+  ${L(["<code>helm create</code>가 만드는 기본 차트는 파드 라벨에 <code>helm.sh/chart: 이름-버전</code>을 넣는다. Helm 4.3.3에서 차트 버전만 올려 렌더링해 보니 파드 템플릿이 바뀌었다. <b>앱은 그대로인데 파드가 모두 다시 뜬다</b>는 뜻이다", "Deployment도 옛 ReplicaSet을 기본 10개 남긴다(<code>revisionHistoryLimit</code>). 파드가 0개라 CPU와 메모리는 쓰지 않고 etcd 자리만 조금 쓴다", "예전 이미지도 노드 디스크에 남는다. 개수 제한은 없고, 디스크가 차면 kubelet이 안 쓰는 이미지를 지운다", "ArgoCD로 배포하면 Helm은 템플릿을 만드는 데만 쓰인다. Helm 릴리스 기록이 아예 생기지 않아서 <code>helm list</code>에도 안 나온다. 이력은 Git과 ArgoCD에 남는다", "기록을 너무 줄이면 되돌릴 곳이 없어진다. 기본값 10이면 대개 충분하다"])}
+  <p>참고: <a href="https://helm.sh/docs/topics/advanced/">Helm 문서: 릴리스 저장 위치</a>, <a href="https://helm.sh/docs/helm/helm_upgrade/">helm upgrade 옵션</a>, <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">K8s 문서: Deployment</a>, <a href="https://kubernetes.io/docs/concepts/configuration/secret/">K8s 문서: Secret 크기 제한</a>, <a href="https://argo-cd.readthedocs.io/en/stable/faq/">ArgoCD FAQ</a></p>`,
   b:"DB 시퀀스 번호가 1000번이 돼도 느려지지 않는 것과 같다. 느려지는 건 이력 테이블을 안 지울 때와, 배포로 서버를 재시작할 때다."}
- ,{q:"헬름 리비전 번호가 계속 올라가면 K8s에 부담이 될까?",src:"3장 헬름",
-  a:"<b>번호가 커지는 것 자체는 부담이 아니다.</b> 리비전은 배포 기록이고, 기본값으로는 릴리스마다 최근 10개만 남는다. 부담은 번호가 아니라 배포할 때 파드가 교체되면서 생긴다.",
-  body:`${T(["남는 것", "어디에", "기본 보관 개수", "부담"],[["헬름 리비전", "릴리스 네임스페이스의 Secret (etcd에 저장)", "10개 (--history-max)", "작다. 차트와 values를 압축한 기록이다"], ["예전 레플리카셋", "Deployment마다", "10개 (revisionHistoryLimit)", "작다. 파드가 0개라 CPU와 메모리를 쓰지 않는다"], ["예전 이미지", "노드 디스크", "개수 제한 없음", "디스크가 차면 kubelet이 안 쓰는 이미지를 지운다"]],[0])}
-  <h4>직접 확인하기</h4>
-  <pre style="white-space:pre-wrap">helm history &lt;릴리스&gt; -n &lt;네임스페이스&gt;
-kubectl get secret -n &lt;네임스페이스&gt; -l owner=helm</pre>
-  <h4>알아 둘 것</h4>
-  ${L(["<b>--history-max=0은 무제한</b>이다. 자주 배포하면 Secret이 끝없이 쌓여 etcd가 커지고 helm 명령도 느려진다", "리비전 하나는 <b>Secret 크기 제한인 1MiB</b>를 넘을 수 없다. 차트에 큰 파일이나 대시보드 JSON을 많이 넣으면 배포가 실패할 수 있다", "<b>helm upgrade를 했다고 늘 파드가 교체되지는 않는다.</b> 파드 템플릿이 그대로면 리비전 번호만 오른다", "보관 개수를 너무 줄이면 되돌아갈 수 있는 지점도 줄어든다", "<b>Argo CD로 배포하면 헬름 리비전이 쌓이지 않는다.</b> Argo CD는 helm template으로 YAML만 만들어 적용하므로 helm ls에도 보이지 않는다. 이력은 Git과 Argo CD에 남는다"])}
-  <p>참고: <a href="https://helm.sh/docs/topics/advanced/">헬름 저장 방식</a>, <a href="https://kubernetes.io/docs/concepts/configuration/secret/">Secret 크기 제한</a>, <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/helm/">Argo CD와 헬름</a></p>`,
-  b:"DB 마이그레이션 이력 테이블에 행이 하나 느는 것과 같다. 버전 번호가 500이어도 느려지지 않고, 무거운 것은 마이그레이션을 실행하는 순간이다."}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');

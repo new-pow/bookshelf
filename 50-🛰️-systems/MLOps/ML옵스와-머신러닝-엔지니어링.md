@@ -1629,18 +1629,19 @@ data:
 
 | 무엇 | 올라가면 생기는 일 | 부담 |
 | --- | --- | --- |
-| 릴리스 리비전 (helm history의 REVISION) | 릴리스 기록이 Secret으로 하나 더 저장된다. 기본값에서는 10개를 넘으면 오래된 것부터 지운다 | 거의 없다 |
+| 릴리스 리비전 (helm history의 REVISION) | 릴리스 네임스페이스에 기록이 Secret으로 하나 더 저장된다. 파드 템플릿이 그대로면 파드는 교체되지 않는다. 기본값에서는 10개를 넘으면 오래된 것부터 지운다 | 거의 없다 |
 | 차트 버전 (Chart.yaml의 version) | 번호만으로는 아무 일도 없다. 다만 파드 라벨에 차트 버전이 들어 있으면 파드가 모두 다시 뜬다 | 라벨에 따라 다르다 |
 | Deployment 리비전 | 파드 템플릿이 바뀔 때만 오른다. 새 ReplicaSet이 생기고 파드가 교체된다 | 교체하는 동안 있다 |
 
 #### 실제로 부담이 되는 경우
 - **기록을 무제한으로 둘 때** : `--history-max 0`이면 Secret이 계속 쌓인다. 모두 etcd에 저장되고, `helm list`나 `helm history`도 느려진다
-- **차트가 아주 클 때** : 기록 하나에 차트와 values, 만들어진 매니페스트가 압축돼 들어간다. Secret은 하나에 1MiB까지라 넘으면 배포가 실패한다
+- **차트가 아주 클 때** : 기록 하나에 차트와 values, 만들어진 매니페스트가 압축돼 들어간다. Secret은 하나에 1MiB까지라, 큰 파일이나 대시보드 JSON을 많이 넣으면 배포가 실패할 수 있다
 - **배포마다 파드가 다시 뜰 때** : 이미지 내려받기, 기동, 교체 중 늘어난 파드가 자원을 쓴다. 모델 서버처럼 이미지가 크고 GPU를 쓰면 이 비용이 가장 크다
 
 #### 확인하는 명령
 ```bash
 # 릴리스 기록이 몇 개 쌓였는지
+helm history <이름> -n <네임스페이스>
 kubectl get secret -n <네임스페이스> -l owner=helm
 
 # 올리기 전에 파드 템플릿이 바뀌는지 비교
@@ -1651,10 +1652,11 @@ helm get manifest <이름> -n <네임스페이스> | diff - new.yaml
 #### 알아 둘 것
 - `helm create`가 만드는 기본 차트는 파드 라벨에 `helm.sh/chart: 이름-버전`을 넣는다. Helm 4.3.3에서 차트 버전만 올려 렌더링해 보니 파드 템플릿이 바뀌었다. **앱은 그대로인데 파드가 모두 다시 뜬다**는 뜻이다
 - Deployment도 옛 ReplicaSet을 기본 10개 남긴다(`revisionHistoryLimit`). 파드가 0개라 CPU와 메모리는 쓰지 않고 etcd 자리만 조금 쓴다
-- ArgoCD로 배포하면 Helm은 템플릿을 만드는 데만 쓰인다. Helm 릴리스 기록이 아예 생기지 않아서 `helm list`에도 안 나온다
+- 예전 이미지도 노드 디스크에 남는다. 개수 제한은 없고, 디스크가 차면 kubelet이 안 쓰는 이미지를 지운다
+- ArgoCD로 배포하면 Helm은 템플릿을 만드는 데만 쓰인다. Helm 릴리스 기록이 아예 생기지 않아서 `helm list`에도 안 나온다. 이력은 Git과 ArgoCD에 남는다
 - 기록을 너무 줄이면 되돌릴 곳이 없어진다. 기본값 10이면 대개 충분하다
 - 백엔드로 치면 : DB 시퀀스 번호가 1000번이 돼도 느려지지 않는 것과 같다. 느려지는 건 이력 테이블을 안 지울 때와, 배포로 서버를 재시작할 때다.
-- 참고 : [Helm 문서: 릴리스 저장 위치](https://helm.sh/docs/topics/advanced/), [helm upgrade 옵션](https://helm.sh/docs/helm/helm_upgrade/), [K8s 문서: Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [ArgoCD FAQ](https://argo-cd.readthedocs.io/en/stable/faq/)
+- 참고 : [Helm 문서: 릴리스 저장 위치](https://helm.sh/docs/topics/advanced/), [helm upgrade 옵션](https://helm.sh/docs/helm/helm_upgrade/), [K8s 문서: Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [K8s 문서: Secret 크기 제한](https://kubernetes.io/docs/concepts/configuration/secret/), [ArgoCD FAQ](https://argo-cd.readthedocs.io/en/stable/faq/)
 
 ### CLB와 AWS Load Balancer Controller는 뭐가 다를까?
 > **CLB는 트래픽을 받는 로드밸런서이고, AWS Load Balancer Controller는 로드밸런서를 만들어 주는 프로그램이다.** 이 컨트롤러는 CLB를 만들지 않고 ALB와 NLB를 만든다.
@@ -1760,30 +1762,6 @@ spec:
 - ML에서는 : 학습 작업이 도는 몇 시간 동안만 데이터 저장소나 DB를 읽을 권한을 준다. 노트북에 오래가는 키를 적어 두는 일을 줄일 수 있다.
 - 백엔드로 치면 : 고정 비밀번호를 나눠 주는 대신 만료 시간이 있는 액세스 토큰을 발급하는 인증 서버와 비슷하다. 대상이 API만이 아니라 DB 계정, 인증서, SSH까지 넓어진 것이다.
 - 참고 : [DB 임시 계정](https://developer.hashicorp.com/vault/docs/secrets/databases), [암호화 기능(transit)](https://developer.hashicorp.com/vault/docs/secrets/transit), [인증서 발급(PKI)](https://developer.hashicorp.com/vault/docs/secrets/pki), [Seal과 Unseal](https://developer.hashicorp.com/vault/docs/concepts/seal)
-
-### 헬름 리비전 번호가 계속 올라가면 K8s에 부담이 될까?
-> **번호가 커지는 것 자체는 부담이 아니다.** 리비전은 배포 기록이고, 기본값으로는 릴리스마다 최근 10개만 남는다. 부담은 번호가 아니라 배포할 때 파드가 교체되면서 생긴다.
-
-| 남는 것 | 어디에 | 기본 보관 개수 | 부담 |
-| --- | --- | --- | --- |
-| 헬름 리비전 | 릴리스 네임스페이스의 Secret (etcd에 저장) | 10개 (--history-max) | 작다. 차트와 values를 압축한 기록이다 |
-| 예전 레플리카셋 | Deployment마다 | 10개 (revisionHistoryLimit) | 작다. 파드가 0개라 CPU와 메모리를 쓰지 않는다 |
-| 예전 이미지 | 노드 디스크 | 개수 제한 없음 | 디스크가 차면 kubelet이 안 쓰는 이미지를 지운다 |
-
-#### 직접 확인하기
-```bash
-helm history <릴리스> -n <네임스페이스>
-kubectl get secret -n <네임스페이스> -l owner=helm
-```
-
-#### 알아 둘 것
-- **--history-max=0은 무제한**이다. 자주 배포하면 Secret이 끝없이 쌓여 etcd가 커지고 helm 명령도 느려진다
-- 리비전 하나는 **Secret 크기 제한인 1MiB**를 넘을 수 없다. 차트에 큰 파일이나 대시보드 JSON을 많이 넣으면 배포가 실패할 수 있다
-- **helm upgrade를 했다고 늘 파드가 교체되지는 않는다.** 파드 템플릿이 그대로면 리비전 번호만 오른다
-- 보관 개수를 너무 줄이면 되돌아갈 수 있는 지점도 줄어든다
-- **Argo CD로 배포하면 헬름 리비전이 쌓이지 않는다.** Argo CD는 helm template으로 YAML만 만들어 적용하므로 helm ls에도 보이지 않는다. 이력은 Git과 Argo CD에 남는다
-- 백엔드로 치면 : DB 마이그레이션 이력 테이블에 행이 하나 느는 것과 같다. 버전 번호가 500이어도 느려지지 않고, 무거운 것은 마이그레이션을 실행하는 순간이다.
-- 참고 : [헬름 저장 방식](https://helm.sh/docs/topics/advanced/), [Secret 크기 제한](https://kubernetes.io/docs/concepts/configuration/secret/), [Argo CD와 헬름](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/)
 
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
