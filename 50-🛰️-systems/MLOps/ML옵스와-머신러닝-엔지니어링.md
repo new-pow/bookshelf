@@ -1654,6 +1654,45 @@ data:
 - 백엔드로 치면 : CLB는 요청을 받는 nginx 서버이고, 컨트롤러는 설정이 바뀔 때마다 nginx를 새로 띄우고 고쳐 주는 배포 자동화 프로그램이다.
 - 참고 : [EKS 문서: AWS Load Balancer Controller](https://docs.aws.amazon.com/eks/latest/userguide/aws-load-balancer-controller.html), [EKS 문서: Network Load Balancer](https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html)
 
+### 로드밸런서는 직접 만들고 TargetGroupBinding으로 연결하면 뭐가 좋을까?
+> **로드밸런서의 수명이 클러스터와 분리된다.** 클러스터를 새로 만들거나 Ingress를 지워도 로드밸런서와 주소는 남고, 컨트롤러는 타깃 그룹에 파드를 넣고 빼는 일만 한다.
+
+```text
+Ingress 방식              컨트롤러가 ALB + 리스너 + 타깃 그룹 + 파드 등록까지 모두 관리
+TargetGroupBinding 방식   ALB + 리스너 + 타깃 그룹은 Terraform 등으로 직접 관리
+                          컨트롤러는 파드 등록과 해제만
+```
+
+| 더 얻는 것 | 이유 |
+| --- | --- |
+| 클러스터 무중단 교체 | 새 클러스터용 타깃 그룹을 같은 ALB에 붙이고 가중치를 10%, 50%, 100%로 옮긴다. 문제가 생기면 가중치만 되돌린다 |
+| 주소와 부가 설정 유지 | ALB가 그대로라 DNS, 인증서, WAF 연결을 다시 하지 않아도 된다 |
+| 실수의 피해 축소 | Ingress를 잘못 지워도 ALB가 사라지지 않는다 |
+| 컨트롤러 권한 축소 | 타깃 등록과 해제 위주의 작은 IAM 권한으로 충분하다. ALB를 만들고 지울 권한이 필요 없다 |
+| K8s 밖과 함께 쓰기 | 한 ALB 뒤에 EKS, ECS, EC2 타깃 그룹을 같이 둘 수 있어 옮겨 가기 쉽다 |
+| 역할 나누기 | 인프라 담당은 ALB를, 서비스 담당은 배포를 맡는다 |
+
+#### 연결하는 YAML
+```yaml
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: joker-tgb
+spec:
+  serviceRef:
+    name: joker-service
+    port: 80
+  targetGroupARN: (미리 만든 타깃 그룹의 ARN)
+```
+
+#### 대신 감수할 것
+- **직접 관리할 것이 는다.** 라우팅 규칙, 헬스 체크, 인증서, 보안 그룹을 K8s 밖에서 맞춰야 하고, 서비스를 추가할 때마다 타깃 그룹도 만들어야 한다
+- **TargetGroupBinding을 지우면 등록된 파드가 타깃 그룹에서 빠진다.** ALB는 살아 있어도 요청을 받을 곳이 없어진다
+- 두 클러스터가 **타깃 그룹 하나**를 같이 쓰려면 양쪽에 multiClusterTargetGroup: true가 필요하다. 타깃 그룹을 클러스터마다 따로 두면 필요 없다
+- Ingress 방식이어도 컨트롤러 파드를 업그레이드하는 것만으로 ALB가 죽지는 않는다. 차이는 **클러스터를 통째로 바꾸거나 Ingress가 지워질 때** 크게 난다
+- 백엔드로 치면 : 애플리케이션이 뜰 때 DB까지 만들게 하지 않고, DB는 따로 만들어 두고 접속 정보만 연결하는 것과 같다. 앱을 갈아엎어도 DB는 남는다.
+- 참고 : [TargetGroupBinding](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/targetgroupbinding/targetgroupbinding/), [컨트롤러 설치와 최소 IAM 권한](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation/)
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
