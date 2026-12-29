@@ -625,6 +625,17 @@ aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=&lt;인스
   ${L(["YAML은 <b>YAML Ain't Markup Language</b>(YAML은 마크업 언어가 아니다)의 줄임말이다. 자기 이름이 다시 들어 있는 말장난이다", "처음에는 Yet Another Markup Language(또 하나의 마크업 언어)였다고 알려져 있다. HTML처럼 문서를 꾸미는 언어가 아니라 <b>데이터를 적는 형식</b>이라는 뜻을 살려 바꿨다", "새 파일은 <b>도구가 정한 이름이 있으면 그대로, 없으면 .yaml</b>로 통일하면 된다"])}
   <p>참고: <a href="https://yaml.org/spec/1.2.2/">YAML 명세</a>, <a href="https://www.rfc-editor.org/rfc/rfc9512.html">RFC 9512</a>, <a href="https://docs.docker.com/compose/intro/compose-application-model/">Compose 파일 이름</a></p>`,
   b:"jpg와 jpeg의 관계와 같다. 이름만 다르고 같은 형식이다. 다만 도구가 파일 이름으로 설정을 찾을 때는 한 글자 차이로 못 찾을 수 있다."}
+ ,{q:"Helm의 본질은 뭘까? 템플릿에 값을 넣는 것일까?",src:"3장 헬름",
+  a:"<b>템플릿은 수단이고, 본질은 K8s용 패키지 매니저다.</b> 앱 하나를 이루는 여러 YAML을 한 묶음(차트)으로 만들어, 설치, 업그레이드, 롤백, 삭제를 묶음 단위로 한다. 템플릿은 그 묶음을 환경마다 다시 쓰려고 필요하다.",
+  body:`<pre style="white-space:pre-wrap">차트(틀) + values(값)  →  완성된 YAML  →  K8s에 적용  →  릴리스로 기록
+└──── 템플릿이 하는 일 ────┘               └── 패키지 매니저가 하는 일 ──┘</pre>
+  ${T(["개념", "뜻", "비유"],[["차트", "앱에 필요한 YAML 틀과 기본값을 담은 패키지", "설치 파일, 클래스"], ["values", "설치할 때 빈칸에 채우는 값", "설치 옵션, 생성자 인자"], ["릴리스", "차트를 클러스터에 설치한 실체. 같은 차트를 이름만 바꿔 여러 번 설치할 수 있다", "설치된 프로그램, 인스턴스"], ["리비전", "릴리스를 바꿀 때마다 남는 기록", "되돌아갈 수 있는 버전"]],[0])}
+  <h4>템플릿만으로는 부족한 것</h4>
+  ${T(["하고 싶은 일", "템플릿만 있다면", "Helm은"],[["업그레이드에서 빠진 객체 정리", "kubectl apply는 기본으로 지우지 않아 직접 찾아 지운다", "이전 릴리스와 비교해 지운다"], ["되돌리기", "예전 YAML을 찾아 다시 적용한다", "helm rollback 한 번. 묶음 전체의 명세가 돌아간다"], ["삭제", "객체를 하나씩 지운다", "helm uninstall 한 번"], ["남이 만든 앱 설치", "YAML을 복사해 고친다", "차트를 받아 values만 바꾼다"]],[0])}
+  <h4>알아 둘 것</h4>
+  ${L(["템플릿 기능만 필요하면 helm template으로 YAML만 뽑아 쓸 수도 있다. <b>Argo CD가 Helm을 이렇게 쓴다.</b> 이때 릴리스 관리는 Argo CD와 Git이 맡는다", "환경별 값 차이가 조금뿐이고 배포할 앱이 하나라면 Kustomize로도 충분하다. <b>여러 곳에 나눠 주거나 남의 앱을 설치할 때 Helm의 장점이 커진다</b>", "롤백은 K8s 객체의 명세만 되돌린다. <b>DB 데이터나 PVC 안의 내용은 돌아오지 않는다</b>", "StatefulSet이 만든 PVC처럼 uninstall 뒤에도 남는 것이 있다"])}
+  <p>참고: <a href="https://helm.sh/docs/intro/using_helm/">Helm의 세 가지 개념</a>, <a href="https://helm.sh/docs/topics/charts/">차트 구조</a></p>`,
+  b:"Gradle이나 npm처럼 패키지를 버전으로 받아 쓰는 도구에, 설치 이력과 롤백까지 더한 것이다. 맥의 Homebrew를 K8s에 가져온 것으로 보면 쉽다."}
 ];
 const nn=i=>String(i+1).padStart(2,'0');
 document.getElementById('board').innerHTML=Q.map((x,i)=>`<li><a href="#q${i+1}"><b>${nn(i)}</b><span>${x.q}</span></a></li>`).join('');
