@@ -1624,6 +1624,36 @@ data:
 - 환경 변수로 넣었다면 고친 뒤 파드를 다시 띄워야 한다. Helm은 설정의 해시를 파드 템플릿의 annotation에 넣고, Kustomize는 이름에 해시를 붙여 자동으로 다시 뜨게 하는 방법을 많이 쓴다
 - 백엔드로 치면 : 공통 application.yml을 여러 서비스가 함께 읽는 것이 컨피그맵 공유이고, 프로필별 값으로 설정 파일을 찍어 내는 것이 Helm이다.
 
+### CLB와 AWS Load Balancer Controller는 뭐가 다를까?
+> **CLB는 트래픽을 받는 로드밸런서이고, AWS Load Balancer Controller는 로드밸런서를 만들어 주는 프로그램이다.** 이 컨트롤러는 CLB를 만들지 않고 ALB와 NLB를 만든다.
+
+|  | CLB | AWS Load Balancer Controller |
+| --- | --- | --- |
+| 정체 | AWS의 구세대 로드밸런서 | 클러스터 안에서 파드로 도는 컨트롤러 |
+| 하는 일 | 요청을 받아 노드로 넘긴다 | Ingress와 Service를 지켜보다가 AWS에 로드밸런서를 만들고 고친다 |
+| 요청이 지나가나 | 지나간다 | 지나가지 않는다. 설정만 맡는다 |
+
+#### 무엇이 만들어지나
+| 누가 만드나 | 무엇을 보고 | 무엇을 만드나 |
+| --- | --- | --- |
+| K8s에 딸린 예전 AWS 연동 기능 | type이 LoadBalancer인 Service | 기본은 CLB |
+| AWS Load Balancer Controller | type이 LoadBalancer인 Service | NLB (L4) |
+| AWS Load Balancer Controller | Ingress | ALB (L7, 경로와 호스트로 나눔) |
+
+#### 만들 때와 요청이 올 때
+```text
+만들 때   Ingress / Service → 컨트롤러 → AWS API → ALB / NLB
+요청 때   사용자 → ALB / NLB → 파드   (컨트롤러는 거치지 않음)
+```
+
+#### 알아 둘 것
+- 둘을 헷갈리기 쉬운 이유는 **컨트롤러가 없을 때 LoadBalancer 서비스를 만들면 CLB가 생기기 때문**이다. AWS는 컨트롤러를 설치하고 예전 방식은 피하라고 권한다
+- 컨트롤러를 설치해도 이미 있던 CLB는 그대로 동작한다. 새로 만드는 서비스부터 NLB가 된다 (컨트롤러 2.5 이상의 기본 동작)
+- 컨트롤러는 대상을 **노드(instance)**로도 **파드 IP(ip)**로도 등록할 수 있다. ip로 하면 NodePort를 거치지 않고 파드로 바로 간다
+- 컨트롤러가 잠시 멈춰도 이미 만든 로드밸런서는 계속 요청을 받는다. 다만 새 파드 등록 같은 변경이 반영되지 않는다
+- 백엔드로 치면 : CLB는 요청을 받는 nginx 서버이고, 컨트롤러는 설정이 바뀔 때마다 nginx를 새로 띄우고 고쳐 주는 배포 자동화 프로그램이다.
+- 참고 : [EKS 문서: AWS Load Balancer Controller](https://docs.aws.amazon.com/eks/latest/userguide/aws-load-balancer-controller.html), [EKS 문서: Network Load Balancer](https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html)
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
