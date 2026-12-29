@@ -1847,6 +1847,24 @@ aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=<인스턴
 - 백엔드로 치면 : 서버에 꽂는 외장 SSD와 비슷하다. 다만 USB 대신 AWS 내부 네트워크로 연결된다. 운영체제에는 일반 디스크로 보여서 앱 코드는 평소처럼 파일을 읽고 쓰면 된다.
 - 참고 : [EBS 소개](https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html), [EBS 볼륨](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html)
 
+### yml은 왜 yml일까?
+> **YAML 파일의 확장자를 세 글자로 줄인 것이다.** .yaml과 .yml은 내용도 문법도 같다. 확장자를 세 글자로 쓰던 옛 관습(jpeg → jpg, html → htm)을 따라 .yml도 널리 쓰이게 됐고, 표준 문서(RFC 9512)가 권하는 쪽은 .yaml이다.
+
+| 도구 | 파일 이름 | 다르게 쓰면 |
+| --- | --- | --- |
+| K8s 매니페스트 | 자유 (보통 .yaml) | kubectl은 둘 다 읽는다 |
+| Helm | Chart.yaml, values.yaml | Chart.yaml은 정해진 이름이라 .yml로 바꾸면 안 된다 |
+| GitLab CI | `.gitlab-ci.yml` | 기본 이름이 .yml이다. .yaml로 만들면 설정을 바꾸지 않는 한 파이프라인이 돌지 않는다 |
+| Docker Compose | compose.yaml 권장 | compose.yml과 예전 이름 docker-compose.yml도 읽는다 |
+| Spring Boot | application.yml 또는 application.yaml | 둘 다 읽는다 |
+
+#### 알아 둘 것
+- YAML은 **YAML Ain't Markup Language**(YAML은 마크업 언어가 아니다)의 줄임말이다. 자기 이름이 다시 들어 있는 말장난이다
+- 처음에는 Yet Another Markup Language(또 하나의 마크업 언어)였다고 알려져 있다. HTML처럼 문서를 꾸미는 언어가 아니라 **데이터를 적는 형식**이라는 뜻을 살려 바꿨다
+- 새 파일은 **도구가 정한 이름이 있으면 그대로, 없으면 .yaml**로 통일하면 된다
+- 백엔드로 치면 : jpg와 jpeg의 관계와 같다. 이름만 다르고 같은 형식이다. 다만 도구가 파일 이름으로 설정을 찾을 때는 한 글자 차이로 못 찾을 수 있다.
+- 참고 : [YAML 명세](https://yaml.org/spec/1.2.2/), [RFC 9512](https://www.rfc-editor.org/rfc/rfc9512.html), [Compose 파일 이름](https://docs.docker.com/compose/intro/compose-application-model/)
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
