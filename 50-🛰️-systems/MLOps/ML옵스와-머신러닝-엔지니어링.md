@@ -1828,6 +1828,25 @@ aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=<인스턴
 - 백엔드로 치면 : StorageClass는 앞으로 만들 객체의 기본값을 정하는 설정과 같다. 기본값을 바꿔도 이미 저장된 데이터는 바뀌지 않는다. 기존 데이터를 바꾸려면 마이그레이션(볼륨 수정이나 노드 교체)을 따로 해야 한다.
 - 참고 : [볼륨 수정](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html), [수정 중 성능](https://docs.aws.amazon.com/ebs/latest/userguide/monitoring-volume-modifications.html), [EKS 시작 템플릿](https://docs.aws.amazon.com/eks/latest/userguide/launch-templates.html), [Karpenter drift](https://karpenter.sh/docs/concepts/disruption/)
 
+### EBS가 뭘까?
+> **EC2 서버에 네트워크로 연결해서 쓰는 AWS의 가상 디스크다.** Elastic Block Store의 줄임말이다. 서버와 따로 존재하므로, 서버를 바꿔도 디스크를 떼어 새 서버에 붙일 수 있다.
+
+| 저장소 | 모양 | 누가 쓰나 | 어울리는 곳 |
+| --- | --- | --- | --- |
+| EBS | 디스크 (블록) | 보통 서버 한 대 | OS, DB 데이터 |
+| EFS | 공유 폴더 (파일) | 여러 서버가 동시에 | 여러 파드가 함께 읽는 파일 |
+| S3 | 객체 (HTTP API) | 어디서나 | 이미지, 로그, 학습 데이터, 모델 파일 |
+| 인스턴스 스토어 | 서버에 물리적으로 붙은 디스크 | 그 서버만 | 사라져도 되는 캐시, 임시 파일 |
+
+#### 알아 둘 것
+- **EBS는 서비스 이름, gp3는 그 안에서 고르는 디스크 종류**다
+- 볼륨은 보통 **한 가용 영역**에 속하고, 같은 영역의 서버에만 붙는다. 다른 영역으로 옮기려면 스냅샷을 떠서 새 볼륨을 만든다
+- **쓰지 않아도 만들어 둔 용량만큼 요금이 나온다.** 서버를 멈춰도 볼륨 요금은 계속 나온다 (사용량으로 내는 gp3a 등은 예외)
+- 루트 볼륨은 기본 설정에서 **인스턴스를 종료하면 함께 지워진다.** 남길 데이터는 별도 볼륨에 둔다
+- K8s에서는 PVC로 디스크를 요청하면 EBS CSI 드라이버가 볼륨을 만들어 파드가 뜬 노드에 붙인다. 파드가 다시 떠도 데이터가 남는 이유다
+- 백엔드로 치면 : 서버에 꽂는 외장 SSD와 비슷하다. 다만 USB 대신 AWS 내부 네트워크로 연결된다. 운영체제에는 일반 디스크로 보여서 앱 코드는 평소처럼 파일을 읽고 쓰면 된다.
+- 참고 : [EBS 소개](https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html), [EBS 볼륨](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html)
+
 ## 질문: AWS Secrets Manager는 어떻게 암호화해?
 - 한 줄 답 : **봉투 암호화**. 값은 데이터 키(AES-256)로 잠그고, 그 데이터 키를 다시 KMS 키로 잠근다
 
